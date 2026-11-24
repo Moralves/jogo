@@ -1,0 +1,52 @@
+:root {
+  --ce-obsidian: #0a0e12;
+  --ce-slate: #141c24;
+  --ce-slate-elevated: #1b2530;
+  --ce-graphite: #283542;
+  --ce-border: rgba(154, 170, 184, 0.22);
+  --ce-phosphor: #38e58c;
+  --ce-phosphor-dim: rgba(56, 229, 140, 0.16);
+  --ce-amber: #e8a849;
+  --ce-amber-dim: rgba(232, 168, 73, 0.16);
+  --ce-alert: #e05a4f;
+  --ce-text-primary: #edf2f4;
+  --ce-text-secondary: #9aaab8;
+  --ce-font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+  --ce-font-mono: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--ce-obsidian);
+  color: var(--ce-text-primary);
+  font-family: var(--ce-font-sans);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--ce-phosphor);
+  outline-offset: 2px;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
