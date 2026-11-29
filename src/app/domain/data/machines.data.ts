@@ -1,0 +1,123 @@
+import { MachineDefinition, MachineId } from '../models/machine.models';
+
+export const MACHINES_DATA: readonly MachineDefinition[] = [
+  {
+    id: 'machine-1',
+    order: 1,
+    code: 'MÁQUINA 01',
+    shortPeriod: '< 1950',
+    period: 'Antes de 1950',
+    title: 'Primórdios da Computação',
+    visualScenario: 'Sala de relés eletromecânicos, rotores e telégrafos.',
+    briefing:
+      'Antes dos sistemas operacionais modernos, a segurança da informação dependia da matemática e da criptografia mecânica. Interceptações de comunicação eram a principal ameaça.',
+    objective:
+      'Quebre uma cifra de rotores por análise de frequência, aplique o protocolo One-Time Pad e conecte o marco brasileiro do Telégrafo e do Itamaraty.',
+    attackTitle: 'Interceptação no Canal (Enigma)',
+    attackSummary: 'Alinhe 3 rotores virtuais com análise de frequência de letras.',
+    defenseTitle: 'Protocolo One-Time Pad',
+    defenseSummary: 'Configure XOR bit a bit com chave aleatória única (Shannon, 1949).',
+    brazilTitle: 'Cifras Diplomáticas e o Telégrafo Nacional',
+    brazilSummary: 'Livros de códigos do Itamaraty e comunicações da FEB na 2ª Guerra.',
+    implemented: true,
+    worldX: 390,
+    textureKey: 'exhibit-arpanet',
+    accentColor: 0x38e58c,
+  },
+  {
+    id: 'machine-2',
+    order: 2,
+    code: 'MÁQUINA 02',
+    shortPeriod: '1950–1970',
+    period: '1950–1970',
+    title: 'Fundação da Computação Moderna',
+    visualScenario: 'Mainframe de grande porte, fitas magnéticas e terminais monocromáticos verdes.',
+    briefing:
+      'Com o surgimento dos sistemas multiusuário (CTSS e Multics), dezenas de usuários passaram a compartilhar o mesmo processador e memória. Nasce o conceito de controle de acesso e as primeiras falhas de isolamento.',
+    objective:
+      'Identifique o vazamento de senhas no CTSS (1962), configure Protection Rings (Ring 0–3) no Multics e explore a criação do SERPRO (1964).',
+    attackTitle: 'Vazamento de Memória no Mainframe (CTSS)',
+    attackSummary: 'Localize falha de bounds checking que expõe o arquivo de senhas.',
+    defenseTitle: 'Matriz de Permissões Multics',
+    defenseSummary: 'Configure Protection Rings (Ring 0 a Ring 3) e ACLs.',
+    brazilTitle: 'Criação do SERPRO (1964) e Mainframes Públicos',
+    brazilSummary: 'Custódia física e lógica de dados fiscais nos primeiros CPDs brasileiros.',
+    implemented: false,
+    worldX: 835,
+    textureKey: 'exhibit-morris',
+    accentColor: 0xe8a849,
+  },
+  {
+    id: 'machine-3',
+    order: 3,
+    code: 'MÁQUINA 03',
+    shortPeriod: '1970–1990',
+    period: '1970–1990',
+    title: 'Expansão da Computação',
+    visualScenario: 'Microcomputadores pessoais (Apple II / IBM PC), drives de disquete 5¼" e mapa da ARPANET.',
+    briefing:
+      'A computação sai dos centros fechados para redes acadêmicas (ARPANET) e computadores pessoais. Surgem os primeiros programas autorreplicantes (Creeper, Brain, Morris Worm) e os primeiros antivírus (Reaper).',
+    objective:
+      'Contenha o surto do Morris Worm na ARPANET, limpe o Boot Sector infectado pelo vírus Brain e faça triagem de disquetes na Reserva de Mercado brasileira.',
+    attackTitle: 'Surtos na Rede (Creeper & Morris Worm)',
+    attackSummary: 'Contenha a propagação em 8 nós da ARPANET antes do colapso.',
+    defenseTitle: 'Caça ao Vírus Brain (Reaper & Hex Scanner)',
+    defenseSummary: 'Inspecione 512 bytes do Boot Sector e restaure o setor 0.',
+    brazilTitle: 'Reserva de Mercado e Vírus de Disquete no Brasil',
+    brazilSummary: 'Infecção cruzada por Stoned e Ping-Pong em laboratórios universitários.',
+    implemented: false,
+    worldX: 1280,
+    textureKey: 'exhibit-rnp',
+    accentColor: 0xe05a4f,
+  },
+  {
+    id: 'machine-4',
+    order: 4,
+    code: 'MÁQUINA 04',
+    shortPeriod: '1990–2010',
+    period: '1990–2010',
+    title: 'Internet e Conectividade',
+    visualScenario: 'Estação corporativa inicial, navegador web, discagem/banda larga e caixa de e-mails.',
+    briefing:
+      'A popularização da Web e do e-mail transforma o vetor de ataque: a engenharia social em massa (ILOVEYOU, Melissa) e worms de rede (Code Red, Blaster) atingem milhões de computadores em horas.',
+    objective:
+      'Filtre e-mails maliciosos e requisições Code Red, configure regras de Firewall/Heurística e reporte um Trojan Banker ao CERT.br (1997).',
+    attackTitle: 'Tempestade de E-mails e Portas Abertas',
+    attackSummary: 'Triagem de extensão dupla (.TXT.vbs) e buffer overflow HTTP.',
+    defenseTitle: 'Configurando a Perimetral (Firewall & Heurística)',
+    defenseSummary: 'Bloqueie portas RPC/SMB (135/445) e ative análise comportamental.',
+    brazilTitle: 'Criação do CERT.br (1997) e Trojans Bancários',
+    brazilSummary: 'Protagonismo brasileiro em segurança de Internet Banking e CSIRT nacional.',
+    implemented: false,
+    worldX: 1725,
+    textureKey: 'exhibit-morris',
+    accentColor: 0xe8a849,
+  },
+  {
+    id: 'machine-5',
+    order: 5,
+    code: 'MÁQUINA 05',
+    shortPeriod: '2010–Hoje',
+    period: '2010–Presente',
+    title: 'Era Digital e Inteligência Artificial',
+    visualScenario: 'Console moderno de SOC em modo escuro, topologia Cloud/Mobile e alertas de IA.',
+    briefing:
+      'A computação em nuvem, dispositivos móveis e IA generativa redefinem o cenário: ransomware automatizado (WannaCry), phishing hiper-realista gerado por IA e ataques à cadeia de suprimentos exigem defesa autônoma.',
+    objective:
+      'Detecte criptografia em massa e deepfake phishing, aplique resposta EDR + Zero Trust + Backup Imutável e execute conformidade LGPD e segurança PIX.',
+    attackTitle: 'Criptografia em Massa e Deepfake (WannaCry & IA)',
+    attackSummary: 'Identifique ransomware SMBv1 e engenharia social gerada por IA.',
+    defenseTitle: 'Contenção Moderna de SOC (EDR, Zero Trust, Backup)',
+    defenseSummary: 'Isolamento via EDR, revogação MFA e restauração via snapshot WORM.',
+    brazilTitle: 'LGPD (Lei nº 13.709/2018) e Ecossistema PIX',
+    brazilSummary: 'Notificação à ANPD, DICT, certificados ICP-Brasil e bloqueio cautelar.',
+    implemented: false,
+    worldX: 2170,
+    textureKey: 'exhibit-arpanet',
+    accentColor: 0x38e58c,
+  },
+];
+
+export function getMachineById(id: MachineId): MachineDefinition {
+  return MACHINES_DATA.find((m) => m.id === id) ?? MACHINES_DATA[0];
+}

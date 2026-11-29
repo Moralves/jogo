@@ -1,18 +1,41 @@
-import { EraDefinition } from './era.models';
+import { MACHINES_DATA } from '../../app/domain/data/machines.data';
+import { EraDefinition, ExhibitDefinition } from './era.models';
+
+const HUB_MACHINE_EXHIBITS: readonly ExhibitDefinition[] = MACHINES_DATA.map((machine) => ({
+  id: machine.id,
+  order: machine.order,
+  year: `M${machine.order} · ${machine.shortPeriod}`,
+  title: `${machine.code} — ${machine.title}`,
+  subtitle: `${machine.period} · ${machine.visualScenario}`,
+  origin: 'MUNDO',
+  location: machine.period,
+  shortDescription: machine.briefing,
+  historicalImpact: machine.objective,
+  source: {
+    label: machine.brazilTitle,
+    institution: 'Museu Interativo da Computação · Eixo Segurança',
+    reference: 'PROJETO_INTEGRADOR_SPEC.md',
+  },
+  worldX: machine.worldX,
+  interactRadius: 135,
+  textureKey: machine.textureKey,
+  accentColor: machine.accentColor,
+  displayScale: 0.94,
+}));
 
 export const ERA_01_DATA: EraDefinition = {
   id: 'era-01',
-  code: 'ERA 01',
-  title: 'O Nascimento da Segurança Digital',
-  period: '1960–1989',
+  code: 'NÚCLEO SOC/CSIRT',
+  title: 'Sala das 5 Máquinas — Núcleo Histórico',
+  period: 'Antes de 1950 → Presente',
   summary:
-    'Das primeiras redes acadêmicas de comutação de pacotes aos primeiros incidentes globais e à criação da infraestrutura brasileira de pesquisa.',
+    'Cinco terminais cronológicos do Museu da Computação estão em estado crítico devido a anomalias históricas. Estabilize cada era contendo o ataque, aplicando a defesa e desbloqueando a Conexão Brasil.',
   completionMessage:
-    'Você concluiu a primeira galeria do CYBER ERA. Entre 1969 e 1989, a humanidade conectou os primeiros computadores, enfrentou o alerta do Morris Worm e viu o Brasil lançar as bases de sua rede acadêmica com a RNP.',
+    'Operação SOC concluída! Você auditou o Núcleo Histórico do Museu da Computação e consolidou o relatório técnico de resposta a incidentes.',
   worldWidth: 2560,
   worldHeight: 720,
   floorY: 604,
-  playerStartX: 230,
+  playerStartX: 185,
   minWalkX: 110,
   maxWalkX: 2450,
   palette: {
@@ -35,75 +58,5 @@ export const ERA_01_DATA: EraDefinition = {
       { key: 'exhibit-rnp', path: 'assets/objects/exhibit-rnp.png' },
     ],
   },
-  exhibits: [
-    {
-      id: 'arpanet-1969',
-      order: 1,
-      year: '1969',
-      title: 'ARPANET — O Nascimento das Redes',
-      subtitle: 'Exposição 01 · Comutação de Pacotes',
-      origin: 'MUNDO',
-      location: 'Estados Unidos (UCLA / SRI / DARPA)',
-      shortDescription:
-        'Em 1969, a ARPANET interligou os primeiros computadores por comutação de pacotes nos EUA. A conquista deu origem à internet, mas revelou que redes abertas e compartilhadas também criavam novas vulnerabilidades digitais.',
-      historicalImpact:
-        'Projetada para colaboração científica e resiliência física, a rede nasceu sem autenticação forte, estabelecendo o desafio fundador da cibersegurança.',
-      source: {
-        label: 'ARPANET and the Origins of the Internet · RFC 1 (1969)',
-        institution: 'DARPA / IETF RFC Editor',
-        reference: 'darpa.mil/about-us/timeline/arpanet',
-      },
-      worldX: 690,
-      interactRadius: 145,
-      textureKey: 'exhibit-arpanet',
-      accentColor: 0x38e58c,
-      displayScale: 1,
-    },
-    {
-      id: 'morris-worm-1988',
-      order: 2,
-      year: '1988',
-      title: 'Morris Worm — Uma Ameaça Global',
-      subtitle: 'Exposição 02 · Primeiro Grande Incidente',
-      origin: 'MUNDO',
-      location: 'Estados Unidos (MIT / Cornell / CMU)',
-      shortDescription:
-        'Em 1988, o Morris Worm explorou falhas em sistemas Unix e paralisou cerca de 10% da internet da época. O incidente expôs a fragilidade das redes e motivou a criação do primeiro CERT mundial.',
-      historicalImpact:
-        'Levou a DARPA e a Carnegie Mellon University a fundarem o CERT/CC em 1988, inaugurando a resposta coordenada a incidentes cibernéticos.',
-      source: {
-        label: 'The Morris Worm & CERT/CC History (1988)',
-        institution: 'FBI History / SEI Carnegie Mellon University',
-        reference: 'sei.cmu.edu/about/divisions/cert/',
-      },
-      worldX: 1410,
-      interactRadius: 145,
-      textureKey: 'exhibit-morris',
-      accentColor: 0xe8a849,
-      displayScale: 1,
-    },
-    {
-      id: 'rnp-1989',
-      order: 3,
-      year: '1989',
-      title: 'Criação da RNP — O Brasil se Conecta',
-      subtitle: 'Exposição 03 · Infraestrutura Acadêmica Nacional',
-      origin: 'BRASIL',
-      location: 'Brasil (MCT / CNPq)',
-      shortDescription:
-        'Criada em 1989 pelo MCT e pelo CNPq, a Rede Nacional de Pesquisa (RNP) estruturou a infraestrutura acadêmica de redes no Brasil, pavimentando a chegada da internet e a formação técnica nacional em conectividade.',
-      historicalImpact:
-        'Liderada por pioneiros como Tadao Takahashi, viabilizou a primeira espinha dorsal da internet brasileira em 1992 e formou a base técnica do país.',
-      source: {
-        label: 'Nossa História — Rede Nacional de Ensino e Pesquisa (1989)',
-        institution: 'RNP / Ministério da Ciência, Tecnologia e Inovação (MCTI)',
-        reference: 'rnp.br/sobre/nossa-historia',
-      },
-      worldX: 2110,
-      interactRadius: 145,
-      textureKey: 'exhibit-rnp',
-      accentColor: 0x38e58c,
-      displayScale: 1,
-    },
-  ],
+  exhibits: HUB_MACHINE_EXHIBITS,
 };

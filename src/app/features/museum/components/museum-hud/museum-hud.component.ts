@@ -1,4 +1,9 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  AnalystProfile,
+  MachineDefinition,
+  MachineHubSyncState,
+} from '../../../../domain/models/machine.models';
 import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.models';
 
 @Component({
@@ -7,29 +12,35 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
   template: `
     <header class="hud-top" data-testid="museum-hud">
       <div class="era-identity">
-        <span class="era-code">{{ era.code }}</span>
+        <span class="era-code">{{ analyst.nickname }}</span>
         <span class="divider"></span>
         <div class="era-titles">
           <strong class="era-title">{{ era.title }}</strong>
-          <span class="era-period">{{ era.period }}</span>
+          <span class="era-period">PONTUAÇÃO: {{ score }} PTS</span>
         </div>
       </div>
 
       <div class="hud-right">
-        <div class="progress-box" data-testid="progress-indicator" aria-label="Progresso das exposições">
+        <div class="progress-box" data-testid="progress-indicator" aria-label="Status das 5 Máquinas">
           <div class="progress-meta">
-            <span class="progress-label">EXPOSIÇÕES</span>
+            <span class="progress-label">MÁQUINAS</span>
             <strong class="progress-count" data-testid="progress-count">
-              {{ visitedIds.length }} / {{ era.exhibits.length }}
+              {{ stabilizedCount }} / {{ machines.length }}
             </strong>
           </div>
           <div class="progress-dots">
-            @for (item of era.exhibits; track item.id) {
+            @for (item of hubStates; track item.machineId; let i = $index) {
               <span
-                class="step-pill"
-                [class.visited]="visitedIds.includes(item.id)"
-                [title]="item.year + ' — ' + item.title"
-              ></span>
+                class="machine-pill"
+                [class.critical]="!item.locked && item.status === 'CRITICAL'"
+                [class.partial]="!item.locked && item.status === 'PARTIAL'"
+                [class.stabilized]="item.status === 'STABILIZED'"
+                [class.locked]="item.locked"
+                [title]="'Máquina 0' + (i + 1) + ' — ' + statusText(item)"
+                [attr.data-testid]="'hud-machine-pill-' + (i + 1)"
+              >
+                M{{ i + 1 }}
+              </span>
             }
           </div>
         </div>
@@ -37,8 +48,39 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         <button
           type="button"
           class="hud-btn"
+          [class.active]="freeMode"
+          (click)="toggleFreeMode.emit()"
+          title="Alternar Modo Livre (acesso a todas as máquinas)"
+          data-testid="hud-freemode-btn"
+        >
+          {{ freeMode ? 'Modo Livre: ON' : 'Modo Livre' }}
+        </button>
+
+        <button
+          type="button"
+          class="hud-btn"
+          (click)="openApiReport.emit()"
+          title="Abrir Relatório de Fases salvo na API (H2)"
+          data-testid="hud-api-report-btn"
+        >
+          Relatório API
+        </button>
+
+        <button
+          type="button"
+          class="hud-btn"
+          (click)="openReport.emit()"
+          title="Abrir Auditoria da Sessão"
+          data-testid="hud-report-btn"
+        >
+          Auditoria
+        </button>
+
+        <button
+          type="button"
+          class="hud-btn"
           (click)="restart.emit()"
-          title="Reiniciar Era 01"
+          title="Reiniciar Operação"
           data-testid="hud-restart-btn"
         >
           Reiniciar
@@ -56,10 +98,16 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       </div>
     </header>
 
+    @if (lockedNotice) {
+      <div class="locked-toast" role="status" data-testid="locked-notice-toast">
+        {{ lockedNotice }}
+      </div>
+    }
+
     <footer class="hud-bottom">
       <div class="controls-hint">
         <span><kbd>A</kbd><kbd>D</kbd> ou <kbd>←</kbd><kbd>→</kbd> Mover</span>
-        <span><kbd>E</kbd> Interagir</span>
+        <span><kbd>E</kbd> Acessar Máquina</span>
         <span><kbd>ESC</kbd> Menu</span>
       </div>
 
@@ -72,12 +120,12 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         >
           <span class="nearby-key">E</span>
           <span class="nearby-label">
-            Examinar {{ nearbyExhibit.year }} · {{ nearbyExhibit.origin }}
+            Acessar {{ nearbyExhibit.year }}
           </span>
         </button>
       } @else {
         <div class="exploration-tip">
-          Caminhe pela galeria para explorar os três marcos históricos
+          Caminhe pela Sala das 5 Máquinas e estabilize cada terminal cronológico
         </div>
       }
     </footer>
@@ -93,7 +141,7 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
+        gap: 12px;
         pointer-events: none;
       }
 
@@ -102,21 +150,21 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         pointer-events: auto;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
       }
 
       .era-identity {
-        padding: 10px 16px;
-        background: rgba(12, 18, 24, 0.86);
+        padding: 9px 14px;
+        background: rgba(12, 18, 24, 0.88);
         border: 1px solid var(--ce-border);
         backdrop-filter: blur(6px);
       }
 
       .era-code {
         font-family: var(--ce-font-mono);
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         color: var(--ce-phosphor);
       }
 
@@ -133,9 +181,8 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       }
 
       .era-title {
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 700;
-        letter-spacing: 0.03em;
         color: var(--ce-text-primary);
       }
 
@@ -146,68 +193,98 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       }
 
       .progress-box {
-        padding: 8px 14px;
-        background: rgba(12, 18, 24, 0.86);
+        padding: 7px 12px;
+        background: rgba(12, 18, 24, 0.88);
         border: 1px solid var(--ce-border);
         backdrop-filter: blur(6px);
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 12px;
       }
 
       .progress-meta {
         display: flex;
         align-items: baseline;
-        gap: 8px;
+        gap: 6px;
       }
 
       .progress-label {
         font-family: var(--ce-font-mono);
-        font-size: 11px;
+        font-size: 10px;
         letter-spacing: 0.1em;
         color: var(--ce-text-secondary);
       }
 
       .progress-count {
         font-family: var(--ce-font-mono);
-        font-size: 14px;
+        font-size: 13px;
         color: var(--ce-phosphor);
       }
 
       .progress-dots {
         display: flex;
-        gap: 6px;
+        gap: 5px;
       }
 
-      .step-pill {
-        width: 22px;
-        height: 6px;
-        background: rgba(154, 170, 184, 0.25);
-        border: 1px solid rgba(154, 170, 184, 0.35);
-        transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      .machine-pill {
+        padding: 2px 6px;
+        font-family: var(--ce-font-mono);
+        font-size: 10px;
+        font-weight: 800;
+        border: 1px solid var(--ce-border);
+        color: var(--ce-text-secondary);
       }
 
-      .step-pill.visited {
-        background: var(--ce-phosphor);
+      .machine-pill.critical {
+        border-color: var(--ce-alert);
+        background: rgba(224, 90, 79, 0.2);
+        color: #ff9c94;
+      }
+
+      .machine-pill.partial {
+        border-color: var(--ce-amber);
+        background: rgba(232, 168, 73, 0.22);
+        color: var(--ce-amber);
+      }
+
+      .machine-pill.stabilized {
         border-color: var(--ce-phosphor);
-        box-shadow: 0 0 8px rgba(56, 229, 140, 0.55);
+        background: var(--ce-phosphor);
+        color: #081014;
+      }
+
+      .machine-pill.locked {
+        opacity: 0.45;
       }
 
       .hud-btn {
-        padding: 9px 14px;
-        background: rgba(12, 18, 24, 0.86);
+        padding: 8px 12px;
+        background: rgba(12, 18, 24, 0.88);
         border: 1px solid var(--ce-border);
         color: var(--ce-text-primary);
         font-size: 12px;
         font-weight: 600;
-        letter-spacing: 0.04em;
         backdrop-filter: blur(6px);
-        transition: border-color 0.15s ease, color 0.15s ease;
       }
 
-      .hud-btn:hover {
+      .hud-btn:hover,
+      .hud-btn.active {
         border-color: var(--ce-phosphor);
         color: var(--ce-phosphor);
+      }
+
+      .locked-toast {
+        position: absolute;
+        top: 76px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 18;
+        padding: 10px 18px;
+        background: rgba(24, 18, 12, 0.94);
+        border: 1px solid var(--ce-amber);
+        color: var(--ce-amber);
+        font-family: var(--ce-font-mono);
+        font-size: 12px;
       }
 
       .hud-bottom {
@@ -226,7 +303,7 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       .controls-hint,
       .exploration-tip {
         padding: 8px 14px;
-        background: rgba(10, 14, 18, 0.82);
+        background: rgba(10, 14, 18, 0.84);
         border: 1px solid var(--ce-border);
         font-size: 12px;
         color: var(--ce-text-secondary);
@@ -253,7 +330,7 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         align-items: center;
         gap: 10px;
         padding: 9px 16px;
-        background: rgba(12, 22, 20, 0.94);
+        background: rgba(12, 22, 20, 0.95);
         border: 1px solid var(--ce-phosphor);
         color: var(--ce-text-primary);
         font-size: 13px;
@@ -278,11 +355,36 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
 })
 export class MuseumHudComponent {
   @Input({ required: true }) era!: EraDefinition;
-  @Input() visitedIds: readonly string[] = [];
+  @Input({ required: true }) analyst!: AnalystProfile;
+  @Input() machines: readonly MachineDefinition[] = [];
+  @Input() hubStates: readonly MachineHubSyncState[] = [];
+  @Input() score = 0;
+  @Input() freeMode = false;
+  @Input() lockedNotice: string | null = null;
   @Input() nearbyExhibit: ExhibitDefinition | null = null;
   @Input() isFullscreen = false;
 
   @Output() readonly interact = new EventEmitter<void>();
   @Output() readonly restart = new EventEmitter<void>();
+  @Output() readonly toggleFreeMode = new EventEmitter<void>();
+  @Output() readonly openReport = new EventEmitter<void>();
+  @Output() readonly openApiReport = new EventEmitter<void>();
   @Output() readonly toggleFullscreen = new EventEmitter<void>();
+
+  get stabilizedCount(): number {
+    return this.hubStates.filter((s) => s.status === 'STABILIZED').length;
+  }
+
+  statusText(item: MachineHubSyncState): string {
+    if (item.locked) {
+      return 'BLOQUEADA';
+    }
+    if (item.status === 'STABILIZED') {
+      return 'ESTABILIZADA';
+    }
+    if (item.status === 'PARTIAL') {
+      return 'PARCIAL';
+    }
+    return 'CRÍTICO';
+  }
 }

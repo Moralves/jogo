@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./dist/unit-tests",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "importHelpers": false,
+    "typeRoots": ["./node_modules/@types"]
+  },
+  "include": [
+    "tests/unit/**/*.ts",
+    "src/app/domain/**/*.ts"
+  ]
+}

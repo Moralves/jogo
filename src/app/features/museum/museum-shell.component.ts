@@ -1,7 +1,8 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { MuseumStateService } from '../../core/services/museum-state.service';
+import { AnalyticsReportModalComponent } from './components/analytics-report-modal/analytics-report-modal.component';
 import { EraCompleteOverlayComponent } from './components/era-complete-overlay/era-complete-overlay.component';
-import { ExhibitModalComponent } from './components/exhibit-modal/exhibit-modal.component';
+import { MachineTerminalModalComponent } from './components/machine-terminal-modal/machine-terminal-modal.component';
 import { MuseumHudComponent } from './components/museum-hud/museum-hud.component';
 import { PhaserStageComponent } from './components/phaser-stage/phaser-stage.component';
 import { StartScreenComponent } from './components/start-screen/start-screen.component';
@@ -13,8 +14,9 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
     PhaserStageComponent,
     StartScreenComponent,
     MuseumHudComponent,
-    ExhibitModalComponent,
+    MachineTerminalModalComponent,
     EraCompleteOverlayComponent,
+    AnalyticsReportModalComponent,
   ],
   template: `
     <main class="museum-viewport" data-testid="museum-viewport">
@@ -31,7 +33,8 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           [era]="state.era()"
           [ready]="state.sceneReady()"
           [isFullscreen]="isFullscreen()"
-          (start)="state.startJourney()"
+          (start)="state.startJourney($event.playerName, $event.freeMode)"
+          (openApiReport)="state.openApiReportMenu()"
           (toggleFullscreen)="toggleFullscreen()"
         />
       }
@@ -39,29 +42,50 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
       @if (state.screen() === 'exploring' || state.screen() === 'inspecting') {
         <app-museum-hud
           [era]="state.era()"
-          [visitedIds]="state.visitedIds()"
+          [analyst]="state.analyst()"
+          [machines]="state.machines()"
+          [hubStates]="state.hubSyncStates()"
+          [score]="state.auditReport().totalScore"
+          [freeMode]="state.freeMode()"
+          [lockedNotice]="state.lockedNotice()"
           [nearbyExhibit]="state.screen() === 'exploring' ? state.nearbyExhibit() : null"
           [isFullscreen]="isFullscreen()"
           (interact)="state.triggerInteractFromUi()"
           (restart)="state.restartExperience()"
+          (toggleFreeMode)="state.toggleFreeMode()"
+          (openReport)="state.openCompletionSummary()"
+          (openApiReport)="state.openApiReportMenu()"
           (toggleFullscreen)="toggleFullscreen()"
         />
       }
 
-      @if (state.screen() === 'inspecting' && state.activeExhibit(); as exhibit) {
-        <app-exhibit-modal
-          [exhibit]="exhibit"
-          [isLastVisit]="state.allVisited()"
-          (close)="state.closeExhibit()"
-        />
+      @if (state.screen() === 'inspecting' && state.activeMachine(); as machine) {
+        @if (state.activeMachineProgress(); as progress) {
+          <app-machine-terminal-modal
+            [machine]="machine"
+            [progress]="progress"
+            [stage]="state.activeStage()"
+            [feedback]="state.activeFeedback()"
+            (stageChange)="state.setStage($event)"
+            (evaluated)="state.recordStageEvaluation($event.machineId, $event.kind, $event.result)"
+            (continueFeedback)="state.continueAfterFeedback()"
+            (close)="state.closeExhibit()"
+          />
+        }
       }
 
       @if (state.screen() === 'completed') {
         <app-era-complete-overlay
-          [era]="state.era()"
+          [report]="state.auditReport()"
+          [telemetryCount]="state.telemetryEventCount()"
           (restart)="state.restartExperience()"
-          (backToStart)="state.returnToStart()"
+          (backToHub)="state.returnToHubFromReport()"
+          (exportTelemetry)="downloadTelemetryJson()"
         />
+      }
+
+      @if (state.apiReportOpen()) {
+        <app-analytics-report-modal (close)="state.closeApiReportMenu()" />
       }
     </main>
   `,
@@ -100,11 +124,24 @@ export class MuseumShellComponent {
       return;
     }
 
+    if (this.state.apiReportOpen()) {
+      event.preventDefault();
+      this.state.closeApiReportMenu();
+      return;
+    }
+
     const current = this.state.screen();
     if (current === 'inspecting') {
       event.preventDefault();
-      this.state.closeExhibit();
-    } else if (current === 'exploring' || current === 'completed') {
+      if (this.state.activeFeedback()) {
+        this.state.continueAfterFeedback();
+      } else {
+        this.state.closeExhibit();
+      }
+    } else if (current === 'completed') {
+      event.preventDefault();
+      this.state.returnToHubFromReport();
+    } else if (current === 'exploring') {
       event.preventDefault();
       this.state.returnToStart();
     }
@@ -125,5 +162,16 @@ export class MuseumShellComponent {
     } catch {
       // Fullscreen may be restricted in headless or sandboxed contexts
     }
+  }
+
+  downloadTelemetryJson(): void {
+    const json = this.state.exportTelemetryJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `cyber-era-audit-${Date.now()}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 }

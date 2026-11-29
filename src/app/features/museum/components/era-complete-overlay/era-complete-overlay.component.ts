@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { EraDefinition } from '../../../../../game/data/era.models';
+import { AuditReportSummary } from '../../../../domain/models/machine.models';
 
 @Component({
   selector: 'app-era-complete-overlay',
@@ -9,48 +9,96 @@ import { EraDefinition } from '../../../../../game/data/era.models';
       class="complete-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Conclusão da Era 01"
+      aria-label="Relatório Final de Auditoria do Museu"
       data-testid="era-complete-screen"
     >
       <div class="complete-card">
-        <div class="complete-tag">{{ era.code }} CONCLUÍDA · {{ era.period }}</div>
-        <h2 class="complete-title">{{ era.title }}</h2>
-        <p class="complete-summary">{{ era.completionMessage }}</p>
+        <header class="report-header">
+          <div>
+            <div class="complete-tag">RELATÓRIO FINAL DE AUDITORIA · SOC / CSIRT</div>
+            <h2 class="complete-title">Núcleo Histórico do Museu da Computação</h2>
+          </div>
+          <div class="analyst-pill">
+            <span>JOGADOR: <strong>{{ report.analyst.nickname }}</strong></span>
+          </div>
+        </header>
 
-        <div class="milestones-grid">
-          @for (item of era.exhibits; track item.id) {
-            <div class="milestone-item">
-              <div class="milestone-top">
-                <span class="milestone-year">{{ item.year }}</span>
-                <span class="milestone-origin" [class.br]="item.origin === 'BRASIL'">
-                  {{ item.origin }}
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">PONTUAÇÃO TOTAL</span>
+            <strong class="kpi-value" data-testid="audit-total-score">{{ report.totalScore }}</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">PRECISÃO TÉCNICA</span>
+            <strong class="kpi-value" data-testid="audit-precision">{{ report.overallPrecisionPercent }}%</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">ESTABILIZADAS</span>
+            <strong class="kpi-value" data-testid="audit-stabilized">{{ report.stabilizedCount }} / {{ report.totalMachines }}</strong>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">MARCOS BRASIL</span>
+            <strong class="kpi-value" data-testid="audit-brazil">{{ report.brazilMilestonesUnlocked }} / {{ report.totalMachines }}</strong>
+          </div>
+        </div>
+
+        <div class="eras-table">
+          @for (era of report.eras; track era.machineId) {
+            <div class="era-row">
+              <div class="era-main">
+                <span class="era-code">{{ era.code }} · {{ era.period }}</span>
+                <strong>{{ era.title }}</strong>
+                <span class="era-br" [class.unlocked]="era.brazilUnlocked">
+                  BRASIL: {{ era.brazilMilestoneTitle }}
                 </span>
               </div>
-              <strong class="milestone-name">{{ item.title }}</strong>
-              <span class="milestone-source">{{ item.source.institution }}</span>
+              <div class="era-metrics">
+                <span
+                  class="status-tag"
+                  [class.critical]="era.status === 'CRITICAL'"
+                  [class.partial]="era.status === 'PARTIAL'"
+                  [class.stabilized]="era.status === 'STABILIZED'"
+                >
+                  {{ era.status === 'STABILIZED' ? 'ESTABILIZADA' : era.status === 'PARTIAL' ? 'PARCIAL' : 'CRÍTICO' }}
+                </span>
+                <span class="metric-mono">{{ era.points }} pts</span>
+                <span class="metric-mono">{{ era.precisionPercent }}%</span>
+              </div>
             </div>
           }
         </div>
 
-        <div class="complete-actions">
-          <button
-            type="button"
-            class="btn-primary"
-            (click)="restart.emit()"
-            data-testid="complete-restart-btn"
-          >
-            Reiniciar Experiência
-          </button>
-
-          <button
-            type="button"
-            class="btn-secondary"
-            (click)="backToStart.emit()"
-            data-testid="complete-menu-btn"
-          >
-            Voltar ao Início
-          </button>
-        </div>
+        <footer class="complete-actions">
+          <div class="telemetry-note">
+            Telemetria local estática: <strong>{{ telemetryCount }}</strong> eventos registrados
+          </div>
+          <div class="btn-group">
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="exportTelemetry.emit()"
+              data-testid="audit-export-btn"
+            >
+              Exportar JSON
+            </button>
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="backToHub.emit()"
+              data-testid="audit-back-hub-btn"
+            >
+              Voltar à Sala
+            </button>
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="restart.emit()"
+              data-testid="complete-restart-btn"
+            >
+              Reiniciar Operação
+            </button>
+          </div>
+        </footer>
       </div>
     </section>
   `,
@@ -63,137 +111,227 @@ import { EraDefinition } from '../../../../../game/data/era.models';
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 32px;
-        background: rgba(8, 12, 16, 0.86);
+        padding: 24px;
+        background: rgba(8, 12, 16, 0.88);
         backdrop-filter: blur(6px);
       }
 
       .complete-card {
-        width: min(820px, 100%);
-        padding: 36px 40px;
-        background: rgba(16, 23, 30, 0.96);
+        width: min(940px, 100%);
+        max-height: 94vh;
+        overflow-y: auto;
+        padding: 20px 28px;
+        background: rgba(16, 23, 30, 0.98);
         border: 1px solid rgba(56, 229, 140, 0.45);
-        box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72);
+        box-shadow: 0 28px 72px rgba(0, 0, 0, 0.75);
+      }
+
+      .report-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px;
       }
 
       .complete-tag {
         font-family: var(--ce-font-mono);
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 700;
         letter-spacing: 0.14em;
         color: var(--ce-phosphor);
-        margin-bottom: 10px;
+        margin-bottom: 4px;
       }
 
       .complete-title {
-        margin: 0 0 12px;
-        font-size: 32px;
+        margin: 0;
+        font-size: 22px;
         font-weight: 800;
         color: var(--ce-text-primary);
       }
 
-      .complete-summary {
-        margin: 0 0 26px;
-        font-size: 16px;
-        line-height: 1.6;
+      .analyst-pill {
+        padding: 8px 12px;
+        background: rgba(10, 14, 18, 0.82);
+        border: 1px solid var(--ce-border);
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-family: var(--ce-font-mono);
+        font-size: 11px;
         color: var(--ce-text-secondary);
       }
 
-      .milestones-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
-        margin-bottom: 28px;
+      .analyst-pill strong {
+        color: var(--ce-text-primary);
       }
 
-      .milestone-item {
-        padding: 16px;
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .kpi-card {
+        padding: 10px 14px;
         background: rgba(10, 14, 18, 0.78);
         border: 1px solid var(--ce-border);
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 4px;
       }
 
-      .milestone-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-
-      .milestone-year {
+      .kpi-label {
         font-family: var(--ce-font-mono);
-        font-size: 15px;
-        font-weight: 800;
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: var(--ce-text-secondary);
+      }
+
+      .kpi-value {
+        font-family: var(--ce-font-mono);
+        font-size: 21px;
         color: var(--ce-phosphor);
       }
 
-      .milestone-origin {
+      .eras-table {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-bottom: 14px;
+      }
+
+      .era-row {
+        padding: 9px 14px;
+        background: rgba(10, 14, 18, 0.72);
+        border: 1px solid var(--ce-border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .era-main {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .era-code {
         font-family: var(--ce-font-mono);
         font-size: 11px;
-        font-weight: 700;
-        padding: 2px 7px;
-        background: rgba(154, 170, 184, 0.18);
+        color: var(--ce-amber);
+      }
+
+      .era-main strong {
+        font-size: 14px;
         color: var(--ce-text-primary);
       }
 
-      .milestone-origin.br {
-        background: var(--ce-amber);
+      .era-br {
+        font-size: 12px;
+        color: var(--ce-text-secondary);
+      }
+
+      .era-br.unlocked {
+        color: var(--ce-phosphor);
+      }
+
+      .era-metrics {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .status-tag {
+        padding: 4px 10px;
+        font-family: var(--ce-font-mono);
+        font-size: 10px;
+        font-weight: 800;
+      }
+
+      .status-tag.critical {
+        background: rgba(224, 90, 79, 0.2);
+        color: #ff9c94;
+      }
+
+      .status-tag.partial {
+        background: rgba(232, 168, 73, 0.2);
+        color: var(--ce-amber);
+      }
+
+      .status-tag.stabilized {
+        background: var(--ce-phosphor);
         color: #081014;
       }
 
-      .milestone-name {
-        font-size: 14px;
-        line-height: 1.35;
-        color: var(--ce-text-primary);
-      }
-
-      .milestone-source {
+      .metric-mono {
         font-family: var(--ce-font-mono);
-        font-size: 11px;
-        color: var(--ce-text-secondary);
+        font-size: 12px;
+        color: var(--ce-text-primary);
+        min-width: 52px;
+        text-align: right;
       }
 
       .complete-actions {
         display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
         gap: 14px;
+        padding-top: 14px;
+        border-top: 1px solid var(--ce-border);
+      }
+
+      .telemetry-note {
+        font-family: var(--ce-font-mono);
+        font-size: 12px;
+        color: var(--ce-text-secondary);
+      }
+
+      .btn-group {
+        display: flex;
+        gap: 10px;
       }
 
       .btn-primary {
-        padding: 13px 26px;
+        padding: 11px 20px;
         background: var(--ce-phosphor);
         border: 1px solid var(--ce-phosphor);
         color: #081014;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.05em;
       }
 
       .btn-secondary {
-        padding: 13px 22px;
+        padding: 11px 16px;
         background: transparent;
         border: 1px solid var(--ce-border);
         color: var(--ce-text-primary);
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 600;
       }
 
-      .btn-secondary:hover {
-        border-color: rgba(237, 242, 244, 0.5);
-      }
-
       @media (max-width: 720px) {
-        .milestones-grid {
-          grid-template-columns: 1fr;
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .era-row {
+          flex-direction: column;
+          align-items: flex-start;
         }
       }
     `,
   ],
 })
 export class EraCompleteOverlayComponent {
-  @Input({ required: true }) era!: EraDefinition;
+  @Input({ required: true }) report!: AuditReportSummary;
+  @Input() telemetryCount = 0;
 
   @Output() readonly restart = new EventEmitter<void>();
-  @Output() readonly backToStart = new EventEmitter<void>();
+  @Output() readonly backToHub = new EventEmitter<void>();
+  @Output() readonly exportTelemetry = new EventEmitter<void>();
 }

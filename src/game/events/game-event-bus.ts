@@ -1,3 +1,4 @@
+import { MachineHubSyncState } from '../../app/domain/models/machine.models';
 import { ExhibitDefinition } from '../data/era.models';
 
 export interface GameEventMap {
@@ -9,6 +10,7 @@ export interface GameEventMap {
   'ui:restart-era': { readonly eraId: string };
   'ui:trigger-interact': undefined;
   'ui:mark-visited': { readonly visitedIds: readonly string[] };
+  'ui:sync-machine-statuses': { readonly machines: readonly MachineHubSyncState[] };
 }
 
 export type GameEventName = keyof GameEventMap;

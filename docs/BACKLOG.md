@@ -21,13 +21,16 @@ Status: `[x]` Concluído · `[-]` Em andamento · `[ ]` Pendente.
 
 ---
 
-## Milestone 02 — Validação e Refinamento Artístico (Próxima Etapa Prioritária)
+## Milestone 02 — Sala das 5 Máquinas (SOC/CSIRT) & Máquina 01 *(Concluída)*
 
 | ID | Pri | Tarefa | Status | Critério de Conclusão |
 | :--- | :---: | :--- | :---: | :--- |
-| M2-01 | P1 | Evoluir spritesheet do visitante com arte pixel-art dedicada de maior detalhamento facial/roupa (via PixelLab MCP ou artista pixel art) | `[ ]` | Substituição do spritesheet procedural atual por sprite final de alta definição facial, mantendo alinhamento `64×96` |
-| M2-02 | P1 | Adicionar microanimações ambientais (LEDs piscando nos mainframes e scanlines sutis nos CRTs) | `[ ]` | Cenário transmite vida sem poluir leitura |
-| M2-03 | P1 | Avaliação heurística formal de Nielsen (requisito IHC do Projeto Integrador) | `[ ]` | Relatório e ajustes aplicados na interface |
+| M2-01 | P0 | Arquitetura OO/polimorfismo (`BaseMinigame`, `MachineOneSuite`) e funções puras PLP (`crypto.pure.ts`, `scoring.pure.ts`) | `[x]` | Strict TypeScript, 2 suítes unitárias (`npm run test:unit`) passando |
+| M2-02 | P0 | Sala das 5 Máquinas em Phaser 3 com indicadores `CRÍTICO` / `PARCIAL` / `ESTABILIZADA`, desbloqueio sequencial e Modo Livre | `[x]` | 5 terminais cronológicos no Hub 2D sincronizados via `gameEventBus` |
+| M2-03 | P0 | Máquina 01 jogável completa (Briefing → Ataque Enigma → Defesa One-Time Pad → Bônus Brasil Telégrafo/Itamaraty) + Modal de Feedback 4 blocos | `[x]` | Fluxo completo validado via Playwright E2E com feedback de erro e acerto |
+| M2-04 | P0 | Telemetria local estática (`TelemetryService` + adapter pronto para API) e Relatório Final de Auditoria do Museu | `[x]` | Pontuação, precisão técnica por era, marcos Brasil e exportação JSON |
+| M2-05 | P1 | Expandir minijogos interativos das Máquinas 02 a 05 (CTSS/Multics, ARPANET/Brain, ILOVEYOU/Firewall, WannaCry/Zero Trust/LGPD) | `[ ]` | Briefings e estrutura de rota já exibidos no Hub; minijogos no próximo sprint |
+| M2-06 | P1 | Evoluir spritesheet do visitante e microanimações ambientais (LEDs/scanlines) + avaliação heurística formal de Nielsen | `[ ]` | Refinamento artístico e relatório IHC |
 
 ---
 

@@ -177,6 +177,9 @@ export class GalleryScene extends Phaser.Scene {
       gameEventBus.on('ui:mark-visited', ({ visitedIds }) => {
         this.exhibitsSystem.setVisitedIds(visitedIds);
       }),
+      gameEventBus.on('ui:sync-machine-statuses', ({ machines }) => {
+        this.exhibitsSystem.setMachineStatuses(machines);
+      }),
       gameEventBus.on('ui:restart-era', () => {
         this.player.reset();
         this.exhibitsSystem.setVisitedIds([]);
