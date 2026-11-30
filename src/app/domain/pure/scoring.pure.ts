@@ -30,7 +30,7 @@ export function computeMachineStatus(progress: MachineProgress): MachineStatus {
   if (progress.attackCompleted && progress.defenseCompleted && progress.brazilCompleted) {
     return 'STABILIZED';
   }
-  if (progress.attackCompleted || progress.defenseCompleted) {
+  if (progress.attackCompleted || progress.defenseCompleted || progress.brazilCompleted) {
     return 'PARTIAL';
   }
   return 'CRITICAL';

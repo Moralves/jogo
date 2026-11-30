@@ -1,4 +1,5 @@
-import { MachineHubSyncState } from '../../app/domain/models/machine.models';
+import { ArenaPrototypeId } from '../../app/domain/entities/arena-debrief';
+import { MachineHubSyncState, MachineId } from '../../app/domain/models/machine.models';
 import { ExhibitDefinition } from '../data/era.models';
 
 export interface GameEventMap {
@@ -6,11 +7,24 @@ export interface GameEventMap {
   'game:asset-error': { readonly key: string; readonly url: string };
   'game:proximity-changed': { readonly exhibit: ExhibitDefinition | null };
   'game:exhibit-interact': { readonly exhibitId: string };
+  'game:arena-finished': {
+    readonly machineId: MachineId;
+    readonly prototypeId: ArenaPrototypeId;
+    readonly kind: 'attack' | 'defense';
+    readonly passed: boolean;
+    readonly scoreBonus: number;
+    readonly responseTimeMs: number;
+    readonly summaryMetric: string;
+  };
   'ui:set-input-locked': { readonly locked: boolean };
   'ui:restart-era': { readonly eraId: string };
   'ui:trigger-interact': undefined;
   'ui:mark-visited': { readonly visitedIds: readonly string[] };
   'ui:sync-machine-statuses': { readonly machines: readonly MachineHubSyncState[] };
+  'ui:focus-machine': { readonly machineId: string };
+  'ui:start-arena': { readonly prototypeId: ArenaPrototypeId };
+  'ui:restart-arena': undefined;
+  'ui:abort-arena': undefined;
 }
 
 export type GameEventName = keyof GameEventMap;

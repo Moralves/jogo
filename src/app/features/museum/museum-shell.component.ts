@@ -33,6 +33,8 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           [era]="state.era()"
           [ready]="state.sceneReady()"
           [isFullscreen]="isFullscreen()"
+          [initialPlayerName]="state.analyst().nickname"
+          [initialFreeMode]="state.freeMode()"
           (start)="state.startJourney($event.playerName, $event.freeMode)"
           (openApiReport)="state.openApiReportMenu()"
           (toggleFullscreen)="toggleFullscreen()"
@@ -51,6 +53,7 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           [nearbyExhibit]="state.screen() === 'exploring' ? state.nearbyExhibit() : null"
           [isFullscreen]="isFullscreen()"
           (interact)="state.triggerInteractFromUi()"
+          (selectMachine)="state.focusMachineInFreeMode($event)"
           (restart)="state.restartExperience()"
           (toggleFreeMode)="state.toggleFreeMode()"
           (openReport)="state.openCompletionSummary()"
@@ -59,15 +62,42 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
         />
       }
 
+      @if (state.screen() === 'playing-arena') {
+        <div class="arena-top-actions">
+          <button
+            type="button"
+            class="arena-action-btn"
+            (click)="state.restartActiveArena()"
+            data-testid="arena-restart-btn"
+          >
+            R · Reiniciar
+          </button>
+          <button
+            type="button"
+            class="arena-action-btn"
+            (click)="state.abortArena()"
+            data-testid="arena-exit-btn"
+          >
+            ESC · Opções
+          </button>
+        </div>
+      }
+
       @if (state.screen() === 'inspecting' && state.activeMachine(); as machine) {
         @if (state.activeMachineProgress(); as progress) {
           <app-machine-terminal-modal
             [machine]="machine"
             [progress]="progress"
             [stage]="state.activeStage()"
+            [selectedPrototypeId]="state.activePrototypeId()"
+            [testedPrototypes]="state.testedPrototypes()"
             [feedback]="state.activeFeedback()"
+            [freeMode]="state.freeMode()"
             (stageChange)="state.setStage($event)"
+            (selectPrototype)="state.selectPrototype($event)"
+            (launchArena)="state.launchArena($event)"
             (evaluated)="state.recordStageEvaluation($event.machineId, $event.kind, $event.result)"
+            (replayFeedback)="state.replayAfterFeedback()"
             (continueFeedback)="state.continueAfterFeedback()"
             (close)="state.closeExhibit()"
           />
@@ -111,6 +141,30 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
         font-family: var(--ce-font-mono);
         font-size: 13px;
       }
+
+      .arena-top-actions {
+        position: absolute;
+        top: 16px;
+        right: 20px;
+        z-index: 45;
+        display: flex;
+        gap: 8px;
+      }
+
+      .arena-action-btn {
+        padding: 7px 12px;
+        background: rgba(10, 16, 23, 0.94);
+        border: 1px solid rgba(56, 229, 140, 0.55);
+        color: var(--ce-text-primary);
+        font-family: var(--ce-font-mono);
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .arena-action-btn:hover {
+        border-color: var(--ce-phosphor);
+        color: var(--ce-phosphor);
+      }
     `,
   ],
 })
@@ -131,7 +185,10 @@ export class MuseumShellComponent {
     }
 
     const current = this.state.screen();
-    if (current === 'inspecting') {
+    if (current === 'playing-arena') {
+      event.preventDefault();
+      this.state.abortArena();
+    } else if (current === 'inspecting') {
       event.preventDefault();
       if (this.state.activeFeedback()) {
         this.state.continueAfterFeedback();

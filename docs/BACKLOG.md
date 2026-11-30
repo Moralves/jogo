@@ -29,7 +29,7 @@ Status: `[x]` Concluído · `[-]` Em andamento · `[ ]` Pendente.
 | M2-02 | P0 | Sala das 5 Máquinas em Phaser 3 com indicadores `CRÍTICO` / `PARCIAL` / `ESTABILIZADA`, desbloqueio sequencial e Modo Livre | `[x]` | 5 terminais cronológicos no Hub 2D sincronizados via `gameEventBus` |
 | M2-03 | P0 | Máquina 01 jogável completa (Briefing → Ataque Enigma → Defesa One-Time Pad → Bônus Brasil Telégrafo/Itamaraty) + Modal de Feedback 4 blocos | `[x]` | Fluxo completo validado via Playwright E2E com feedback de erro e acerto |
 | M2-04 | P0 | Telemetria local estática (`TelemetryService` + adapter pronto para API) e Relatório Final de Auditoria do Museu | `[x]` | Pontuação, precisão técnica por era, marcos Brasil e exportação JSON |
-| M2-05 | P1 | Expandir minijogos interativos das Máquinas 02 a 05 (CTSS/Multics, ARPANET/Brain, ILOVEYOU/Firewall, WannaCry/Zero Trust/LGPD) | `[ ]` | Briefings e estrutura de rota já exibidos no Hub; minijogos no próximo sprint |
+| M2-05 | P1 | Catálogo DEV com 3 opções de minijogos jogáveis em Phaser 2D por era (15 protótipos clássicos com personagem/cenário do museu + Estudo Histórico & Tutorial Educativo antes de jogar) + Modo Livre irrestrito | `[x]` | 15 protótipos jogáveis (5 eras × 3 opções) + 5 Bônus Brasil integrados via `CyberArenaScene` e `gameEventBus`, build de produção limpo sem avisos |
 | M2-06 | P1 | Evoluir spritesheet do visitante e microanimações ambientais (LEDs/scanlines) + avaliação heurística formal de Nielsen | `[ ]` | Refinamento artístico e relatório IHC |
 
 ---

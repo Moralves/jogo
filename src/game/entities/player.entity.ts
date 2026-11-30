@@ -81,7 +81,7 @@ export class PlayerEntity {
       return;
     }
 
-    const dtSec = Math.min(deltaMs, 50) / 1000;
+    const dtSec = Math.min(deltaMs, 100) / 1000;
     const nextX = Phaser.Math.Clamp(
       this.sprite.x + direction * this.speedPxPerSec * dtSec,
       this.minX,
@@ -109,6 +109,20 @@ export class PlayerEntity {
     this.shadow.y = this.floorY + 2;
     this.facing = 'right';
     this.sprite.setFlipX(false);
+    this.setIdle();
+  }
+
+  moveToX(targetX: number): void {
+    const clampedX = Phaser.Math.Clamp(targetX, this.minX, this.maxX);
+    if (clampedX < this.sprite.x) {
+      this.facing = 'left';
+      this.sprite.setFlipX(true);
+    } else if (clampedX > this.sprite.x) {
+      this.facing = 'right';
+      this.sprite.setFlipX(false);
+    }
+    this.sprite.x = clampedX;
+    this.shadow.x = clampedX;
     this.setIdle();
   }
 

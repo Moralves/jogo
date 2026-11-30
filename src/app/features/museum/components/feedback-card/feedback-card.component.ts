@@ -46,15 +46,28 @@ import { FeedbackCardData } from '../../../../domain/models/machine.models';
             </span>
           </div>
 
-          <button
-            type="button"
-            class="btn-continue"
-            [class.warn]="!feedback.passed"
-            (click)="continueAction.emit()"
-            data-testid="feedback-continue-btn"
-          >
-            {{ continueLabel }}
-          </button>
+          <div class="ref-actions">
+            @if (feedback.kind !== 'brazil') {
+              <button
+                type="button"
+                class="btn-replay"
+                (click)="replayAction.emit()"
+                data-testid="feedback-replay-btn"
+              >
+                Jogar Novamente
+              </button>
+            }
+
+            <button
+              type="button"
+              class="btn-continue"
+              [class.warn]="!feedback.passed"
+              (click)="continueAction.emit()"
+              data-testid="feedback-continue-btn"
+            >
+              {{ continueLabel }}
+            </button>
+          </div>
         </footer>
       </article>
     </div>
@@ -190,6 +203,29 @@ import { FeedbackCardData } from '../../../../domain/models/machine.models';
         color: var(--ce-phosphor);
       }
 
+      .ref-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .btn-replay {
+        padding: 12px 16px;
+        background: transparent;
+        border: 1px solid var(--ce-border);
+        color: var(--ce-text-primary);
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .btn-replay:hover {
+        border-color: var(--ce-phosphor);
+        color: var(--ce-phosphor);
+      }
+
       .btn-continue {
         flex-shrink: 0;
         padding: 12px 22px;
@@ -211,19 +247,14 @@ import { FeedbackCardData } from '../../../../domain/models/machine.models';
 })
 export class FeedbackCardComponent {
   @Input({ required: true }) feedback!: FeedbackCardData;
+  @Output() readonly replayAction = new EventEmitter<void>();
   @Output() readonly continueAction = new EventEmitter<void>();
 
   get continueLabel(): string {
-    if (!this.feedback.passed) {
-      return 'Tentar Novamente';
+    if (this.feedback.kind === 'brazil') {
+      return this.feedback.passed ? 'Estabilizar Máquina' : 'Revisar Conexão Brasil';
     }
-    if (this.feedback.kind === 'attack') {
-      return 'Avançar: Defesa';
-    }
-    if (this.feedback.kind === 'defense') {
-      return 'Avançar: Bônus Brasil';
-    }
-    return 'Estabilizar Máquina';
+    return 'Voltar às Opções';
   }
 
   formatSeconds(ms: number): string {

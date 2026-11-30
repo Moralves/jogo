@@ -3,6 +3,7 @@ import {
   AnalystProfile,
   MachineDefinition,
   MachineHubSyncState,
+  MachineId,
 } from '../../../../domain/models/machine.models';
 import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.models';
 
@@ -30,17 +31,25 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
           </div>
           <div class="progress-dots">
             @for (item of hubStates; track item.machineId; let i = $index) {
-              <span
+              <button
+                type="button"
                 class="machine-pill"
                 [class.critical]="!item.locked && item.status === 'CRITICAL'"
                 [class.partial]="!item.locked && item.status === 'PARTIAL'"
                 [class.stabilized]="item.status === 'STABILIZED'"
                 [class.locked]="item.locked"
-                [title]="'Máquina 0' + (i + 1) + ' — ' + statusText(item)"
+                [class.clickable]="freeMode"
+                [disabled]="!freeMode"
+                (click)="onMachinePillClick(item.machineId)"
+                [title]="
+                  freeMode
+                    ? 'Ir para Máquina 0' + (i + 1) + ' — ' + statusText(item) + ' (Modo Livre)'
+                    : 'Máquina 0' + (i + 1) + ' — ' + statusText(item)
+                "
                 [attr.data-testid]="'hud-machine-pill-' + (i + 1)"
               >
                 M{{ i + 1 }}
-              </span>
+              </button>
             }
           </div>
         </div>
@@ -231,8 +240,19 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         font-family: var(--ce-font-mono);
         font-size: 10px;
         font-weight: 800;
+        background: transparent;
         border: 1px solid var(--ce-border);
         color: var(--ce-text-secondary);
+        cursor: default;
+      }
+
+      .machine-pill.clickable {
+        cursor: pointer;
+      }
+
+      .machine-pill.clickable:hover {
+        border-color: var(--ce-phosphor);
+        box-shadow: 0 0 8px rgba(56, 229, 140, 0.35);
       }
 
       .machine-pill.critical {
@@ -365,6 +385,7 @@ export class MuseumHudComponent {
   @Input() isFullscreen = false;
 
   @Output() readonly interact = new EventEmitter<void>();
+  @Output() readonly selectMachine = new EventEmitter<MachineId>();
   @Output() readonly restart = new EventEmitter<void>();
   @Output() readonly toggleFreeMode = new EventEmitter<void>();
   @Output() readonly openReport = new EventEmitter<void>();
@@ -373,6 +394,12 @@ export class MuseumHudComponent {
 
   get stabilizedCount(): number {
     return this.hubStates.filter((s) => s.status === 'STABILIZED').length;
+  }
+
+  onMachinePillClick(machineId: MachineId): void {
+    if (this.freeMode) {
+      this.selectMachine.emit(machineId);
+    }
   }
 
   statusText(item: MachineHubSyncState): string {

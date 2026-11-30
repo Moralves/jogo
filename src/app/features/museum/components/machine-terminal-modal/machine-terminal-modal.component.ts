@@ -1,8 +1,19 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import {
-  MachineOneSuite,
-  OtpStrategy,
-} from '../../../../domain/entities/minigame.base';
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  ViewChild,
+} from '@angular/core';
+import {
+  ArenaPrototypeDefinition,
+  ArenaPrototypeId,
+  getPrototypesByMachine,
+} from '../../../../domain/entities/arena-debrief';
+import { MachineSuiteRegistry } from '../../../../domain/entities/machines-suites';
 import {
   FeedbackCardData,
   MachineDefinition,
@@ -13,11 +24,6 @@ import {
   MinigameEvaluationResult,
   MinigameKind,
 } from '../../../../domain/models/machine.models';
-import {
-  computeLetterFrequencies,
-  LetterFrequency,
-  xorBinaryStrings,
-} from '../../../../domain/pure/crypto.pure';
 import { computeMachineStatus } from '../../../../domain/pure/scoring.pure';
 import { FeedbackCardComponent } from '../feedback-card/feedback-card.component';
 
@@ -42,6 +48,10 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
           </div>
 
           <div class="header-right">
+            <span class="dev-pill">DEV · 3 OPÇÕES DE JOGO</span>
+            @if (freeMode) {
+              <span class="freemode-pill" data-testid="terminal-freemode-badge">MODO LIVRE</span>
+            }
             <span
               class="status-pill"
               [class.critical]="status === 'CRITICAL'"
@@ -51,7 +61,6 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
             >
               {{ statusLabel }}
             </span>
-
             <button
               type="button"
               class="btn-close"
@@ -63,304 +72,174 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
           </div>
         </header>
 
-        <!-- 4-STAGE JOURNEY STEPPER -->
-        <nav class="stepper" aria-label="Etapas da máquina">
-          <button
-            type="button"
-            class="step-tab"
-            [class.active]="stage === 'briefing'"
-            (click)="selectStage('briefing')"
-            data-testid="stage-tab-briefing"
-          >
-            <span class="step-num">1</span>
-            <span>Briefing</span>
-          </button>
+        <!-- ORGANIZED 2-COLUMN WORKSPACE: OPTIONS LIST + EDUCATIONAL STUDY & TUTORIAL -->
+        <div class="workspace-grid">
+          <!-- LEFT SIDEBAR: PROTOTYPE SELECTOR FOR TEAM EVALUATION -->
+          <aside class="options-sidebar" aria-label="Opções de minijogo da era">
+            <div class="sidebar-head">
+              <span class="sidebar-eyebrow">ESCOLHA UM PROTÓTIPO</span>
+              <span class="sidebar-count">{{ testedCountInMachine }} / {{ machinePrototypes.length }} testados</span>
+            </div>
 
-          <button
-            type="button"
-            class="step-tab"
-            [class.active]="stage === 'attack'"
-            [class.done]="progress.attackCompleted"
-            [disabled]="!machine.implemented"
-            (click)="selectStage('attack')"
-            data-testid="stage-tab-attack"
-          >
-            <span class="step-num">2</span>
-            <span>Minijogo 1 · Ataque</span>
-          </button>
-
-          <button
-            type="button"
-            class="step-tab"
-            [class.active]="stage === 'defense'"
-            [class.done]="progress.defenseCompleted"
-            [disabled]="!machine.implemented || !progress.attackCompleted"
-            (click)="selectStage('defense')"
-            data-testid="stage-tab-defense"
-          >
-            <span class="step-num">3</span>
-            <span>Minijogo 2 · Defesa</span>
-          </button>
-
-          <button
-            type="button"
-            class="step-tab"
-            [class.active]="stage === 'brazil'"
-            [class.done]="progress.brazilCompleted"
-            [disabled]="!machine.implemented || !progress.defenseCompleted"
-            (click)="selectStage('brazil')"
-            data-testid="stage-tab-brazil"
-          >
-            <span class="step-num">4</span>
-            <span>Bônus Brasil</span>
-          </button>
-        </nav>
-
-        <!-- BODY -->
-        <div class="terminal-body">
-          @if (stage === 'briefing') {
-            <div class="briefing-view" data-testid="stage-briefing-view">
-              <div class="scenario-chip">CENÁRIO: {{ machine.visualScenario }}</div>
-              <p class="lead-text">{{ machine.briefing }}</p>
-
-              <div class="objective-card">
-                <span class="card-eyebrow">OBJETIVO DA INTERVENÇÃO SOC</span>
-                <p>{{ machine.objective }}</p>
-              </div>
-
-              <div class="stages-preview-grid">
-                <div class="preview-card">
-                  <span class="preview-tag attack">MINIJOGO 1 · ATAQUE</span>
-                  <strong>{{ machine.attackTitle }}</strong>
-                  <p>{{ machine.attackSummary }}</p>
-                </div>
-                <div class="preview-card">
-                  <span class="preview-tag defense">MINIJOGO 2 · DEFESA</span>
-                  <strong>{{ machine.defenseTitle }}</strong>
-                  <p>{{ machine.defenseSummary }}</p>
-                </div>
-                <div class="preview-card">
-                  <span class="preview-tag brazil">BÔNUS BRASIL</span>
-                  <strong>{{ machine.brazilTitle }}</strong>
-                  <p>{{ machine.brazilSummary }}</p>
-                </div>
-              </div>
-
-              @if (machine.implemented) {
-                <div class="stage-footer">
-                  <button
-                    type="button"
-                    class="btn-primary"
-                    (click)="selectStage('attack')"
-                    data-testid="start-attack-btn"
-                  >
-                    Iniciar Minijogo 1: Anatomia do Ataque
-                  </button>
-                </div>
-              } @else {
-                <div class="roadmap-banner" data-testid="machine-preview-banner">
-                  <strong>PRÓXIMO SPRINT · ROTEIRO APROVADO</strong>
-                  <span>
-                    A Máquina 01 (Antes de 1950) está 100% jogável nesta entrega. Os minijogos interativos da {{ machine.code }} seguem exatamente esta estrutura OO/polimórfica na próxima etapa.
-                  </span>
-                </div>
+            <div class="options-list">
+              @for (proto of machinePrototypes; track proto.id) {
+                <button
+                  type="button"
+                  class="option-item"
+                  [class.active]="stage !== 'brazil' && activePrototype.id === proto.id"
+                  (click)="onSelectPrototype(proto.id)"
+                  [attr.data-testid]="'prototype-option-' + proto.id"
+                >
+                  <div class="option-top">
+                    <span class="opt-badge" [class.primary]="proto.recommended">{{ proto.optionLabel }}</span>
+                    @if (testedPrototypes[proto.id]; as testState) {
+                      <span class="test-dot" [class.passed]="testState === 'passed'">
+                        {{ testState === 'passed' ? 'VENCIDO' : 'TESTADO' }}
+                      </span>
+                    }
+                  </div>
+                  <strong class="opt-title">{{ proto.title }}</strong>
+                  <span class="opt-genre">{{ proto.genreTag }}</span>
+                </button>
               }
             </div>
-          }
 
-          @if (machine.implemented && stage === 'attack') {
-            <div class="minigame-view" data-testid="stage-attack-view">
-              <div class="mg-header">
-                <span class="mg-tag attack">{{ suite.attack.getMetadata().subtitle }}</span>
-                <h3>{{ suite.attack.getMetadata().title }}</h3>
-                <p>{{ suite.attack.getMetadata().instructions }}</p>
+            <div class="sidebar-divider"></div>
+
+            <button
+              type="button"
+              class="option-item brazil-item"
+              [class.active]="stage === 'brazil'"
+              (click)="selectStage('brazil')"
+              data-testid="stage-tab-brazil"
+            >
+              <div class="option-top">
+                <span class="opt-badge brazil">CONEXÃO BRASIL</span>
+                @if (progress.brazilCompleted) {
+                  <span class="test-dot passed">CONCLUÍDO</span>
+                }
               </div>
+              <strong class="opt-title">{{ machine.brazilTitle }}</strong>
+              <span class="opt-genre">Marco histórico nacional da era</span>
+            </button>
+          </aside>
 
-              <div class="enigma-layout">
-                <div class="cipher-panel">
-                  <div class="cipher-block">
-                    <span class="mono-label">MENSAGEM INTERCEPTADA (CIFRADA)</span>
-                    <code class="cipher-text" data-testid="enigma-ciphertext">{{ suite.attack.ciphertext }}</code>
+          <!-- RIGHT PANEL: HISTORICAL STUDY + GAMEPLAY TUTORIAL + PLAY CTA -->
+          <div #studyPanel class="study-panel">
+            @if (stage !== 'brazil') {
+              <article class="study-content" data-testid="stage-briefing-view">
+                <div class="proto-hero">
+                  <div class="hero-tags">
+                    <span class="hero-tag genre">{{ activePrototype.genreTag }}</span>
+                    <span class="hero-tag period">{{ machine.period }}</span>
                   </div>
-
-                  <div class="rotors-row">
-                    @for (val of rotors; track $index) {
-                      <div class="rotor-box">
-                        <span class="rotor-label">ROTOR {{ $index + 1 }}</span>
-                        <div class="rotor-controls">
-                          <button
-                            type="button"
-                            class="rotor-btn"
-                            (click)="adjustRotor($index, -1)"
-                            [attr.data-testid]="'rotor-' + ($index + 1) + '-dec'"
-                          >−</button>
-                          <strong class="rotor-val" [attr.data-testid]="'rotor-' + ($index + 1) + '-val'">{{ val }}</strong>
-                          <button
-                            type="button"
-                            class="rotor-btn"
-                            (click)="adjustRotor($index, 1)"
-                            [attr.data-testid]="'rotor-' + ($index + 1) + '-inc'"
-                          >+</button>
-                        </div>
-                      </div>
-                    }
-                  </div>
-
-                  <div class="cipher-block decoded-block">
-                    <span class="mono-label">SAÍDA DECIFRADA EM TEMPO REAL</span>
-                    <code class="decoded-text" data-testid="enigma-decoded">{{ decodedPreview }}</code>
-                  </div>
+                  <h3 class="proto-title">{{ activePrototype.title }}</h3>
+                  <p class="proto-pitch">{{ activePrototype.shortPitch }}</p>
                 </div>
 
-                <aside class="freq-panel">
-                  <span class="mono-label">ANÁLISE DE FREQUÊNCIA (REF. PT: E ≈ 15%, A ≈ 14%)</span>
-                  <div class="freq-bars">
-                    @for (item of liveFrequencies; track item.letter) {
-                      <div class="freq-row">
-                        <span class="freq-letter" [class.highlight]="item.letter === 'E'">{{ item.letter }}</span>
-                        <div class="freq-track">
-                          <div class="freq-fill" [class.highlight]="item.letter === 'E'" [style.width.%]="item.percent * 2.8"></div>
-                        </div>
-                        <span class="freq-pct">{{ item.percent }}%</span>
-                      </div>
-                    }
+                <!-- BLOCO 1: HORA DO ESTUDO (MOMENTO HISTÓRICO) -->
+                <section class="study-block history">
+                  <span class="block-eyebrow">1 · HORA DO ESTUDO — MOMENTO HISTÓRICO DA ERA</span>
+                  <p>{{ activePrototype.historicalMoment }}</p>
+                  <div class="source-strip">
+                    <strong>Fonte:</strong> {{ activePrototype.reference.label }} — {{ activePrototype.reference.institution }}
                   </div>
-                  <p class="hint-note">
-                    Dica de criptoanálise: procure alinhar os rotores para que a letra <strong>E</strong> apareça no topo da frequência e revele palavras legíveis em português.
-                  </p>
-                </aside>
-              </div>
+                </section>
 
-              <div class="stage-footer">
-                <button
-                  type="button"
-                  class="btn-primary"
-                  (click)="submitAttack()"
-                  data-testid="submit-attack-btn"
-                >
-                  Validar Quebra de Cifra
-                </button>
-              </div>
-            </div>
-          }
+                <!-- BLOCO 2: CONEXÃO ENTRE A ERA E A MECÂNICA -->
+                <section class="study-block connection">
+                  <span class="block-eyebrow">2 · POR QUE ESTA MECÂNICA REPRESENTA A ERA</span>
+                  <p>{{ activePrototype.whyItFitsEra }}</p>
+                </section>
 
-          @if (machine.implemented && stage === 'defense') {
-            <div class="minigame-view" data-testid="stage-defense-view">
-              <div class="mg-header">
-                <span class="mg-tag defense">{{ suite.defense.getMetadata().subtitle }}</span>
-                <h3>{{ suite.defense.getMetadata().title }}</h3>
-                <p>{{ suite.defense.getMetadata().instructions }}</p>
-              </div>
+                <!-- BLOCO 3: TUTORIAL EDUCATIVO ANTES DE JOGAR -->
+                <section class="tutorial-section">
+                  <span class="block-eyebrow">3 · TUTORIAL DE JOGABILIDADE (LEIA ANTES DE JOGAR)</span>
+                  <div class="rules-grid">
+                    <div class="rule-card win">
+                      <span class="rule-label">OBJETIVO (COMO VENCER)</span>
+                      <p>{{ activePrototype.howToWin }}</p>
+                    </div>
+                    <div class="rule-card fail">
+                      <span class="rule-label">ATENÇÃO (CONDIÇÃO DE DERROTA)</span>
+                      <p>{{ activePrototype.howToFail }}</p>
+                    </div>
+                  </div>
+                  <div class="controls-bar">
+                    <span class="ctrl-label">CONTROLES:</span>
+                    <code>{{ activePrototype.controls }} · R Reiniciar · ESC Voltar</code>
+                  </div>
+                </section>
 
-              <div class="otp-strategies">
-                <button
-                  type="button"
-                  class="strategy-card"
-                  [class.selected]="otpStrategy === 'reuse-short-key'"
-                  (click)="selectOtpStrategy('reuse-short-key')"
-                  data-testid="otp-strategy-reuse"
-                >
-                  <span class="strategy-badge warn">OPÇÃO A · CHAVE CURTA REUTILIZADA</span>
-                  <strong>Reutilizar chave de 4 bits (1011)</strong>
-                  <p>Mais fácil de distribuir, porém a chave se repete ao longo da mensagem e já foi usada antes.</p>
-                </button>
-
-                <button
-                  type="button"
-                  class="strategy-card"
-                  [class.selected]="otpStrategy === 'random-one-time-key'"
-                  (click)="selectOtpStrategy('random-one-time-key')"
-                  data-testid="otp-strategy-random"
-                >
-                  <span class="strategy-badge ok">OPÇÃO B · ONE-TIME PAD (12 BITS)</span>
-                  <strong>Aplicar chave aleatória única ({{ activeOtpKey }})</strong>
-                  <p>Mesmo tamanho da ordem militar, gerada aleatoriamente e descartada após uma única transmissão.</p>
-                </button>
-              </div>
-
-              <div class="xor-console">
-                <div class="xor-row">
-                  <span class="xor-label">ORDEM MILITAR (12 bits)</span>
-                  <code class="xor-bits">{{ suite.defense.messageBits }}</code>
+                <!-- BOTÃO DE INÍCIO AO FINAL DO TUTORIAL EDUCATIVO -->
+                <footer class="study-footer">
+                  <span class="footer-note">
+                    Mesmo personagem &amp; estética do museu · Rodada rápida em Phaser 2D
+                  </span>
+                  <button
+                    type="button"
+                    class="btn-play"
+                    (click)="launchArena.emit(activePrototype.id)"
+                    data-testid="launch-arena-btn"
+                  >
+                    Jogar Este Minijogo (Arena 2D)
+                  </button>
+                </footer>
+              </article>
+            } @else {
+              <div class="brazil-content" data-testid="stage-brazil-view">
+                <div class="proto-hero">
+                  <span class="hero-tag brazil">{{ activeBrazilChallenge.getMetadata().subtitle }}</span>
+                  <h3 class="proto-title">{{ activeBrazilChallenge.getMetadata().title }}</h3>
+                  <p class="proto-pitch">{{ activeBrazilChallenge.getMetadata().instructions }}</p>
                 </div>
-                <div class="xor-row">
-                  <span class="xor-label">CHAVE APLICADA (⊕ XOR)</span>
-                  <code class="xor-bits accent">{{ expandedOtpKey }}</code>
-                </div>
-                <div class="xor-row result">
-                  <span class="xor-label">MENSAGEM CIFRADA (SAÍDA)</span>
-                  <code class="xor-bits" data-testid="otp-xor-output">{{ otpXorOutput }}</code>
-                </div>
-              </div>
 
-              <div class="stage-footer">
-                @if (otpStrategy === 'random-one-time-key') {
+                <div class="brazil-pairs">
+                  @for (pair of activeBrazilChallenge.pairs; track pair.id) {
+                    <div class="pair-row">
+                      <div class="pair-prompt">{{ pair.prompt }}</div>
+                      <select
+                        class="pair-select"
+                        [value]="brazilSelections[pair.id] || ''"
+                        (change)="onBrazilSelect(pair.id, $event)"
+                        [attr.data-testid]="'brazil-select-' + pair.id"
+                      >
+                        <option value="">Selecione a prática de segurança correspondente...</option>
+                        @for (opt of activeBrazilChallenge.options; track opt.id) {
+                          <option [value]="opt.id">{{ opt.label }}</option>
+                        }
+                      </select>
+                    </div>
+                  }
+                </div>
+
+                <footer class="study-footer">
                   <button
                     type="button"
                     class="btn-ghost"
-                    (click)="regenerateRandomOtpKey()"
-                    data-testid="otp-regen-btn"
+                    (click)="selectStage('briefing')"
                   >
-                    Gerar Nova Chave Aleatória
+                    Voltar aos Minijogos
                   </button>
-                }
-                <button
-                  type="button"
-                  class="btn-primary"
-                  (click)="submitDefense()"
-                  data-testid="submit-defense-btn"
-                >
-                  Transmitir Ordem Cifrada
-                </button>
+                  <button
+                    type="button"
+                    class="btn-play"
+                    (click)="submitBrazilBonus()"
+                    data-testid="submit-brazil-btn"
+                  >
+                    Validar Conexão Brasil
+                  </button>
+                </footer>
               </div>
-            </div>
-          }
-
-          @if (machine.implemented && stage === 'brazil') {
-            <div class="minigame-view" data-testid="stage-brazil-view">
-              <div class="mg-header">
-                <span class="mg-tag brazil">{{ suite.brazilBonus.getMetadata().subtitle }}</span>
-                <h3>{{ suite.brazilBonus.getMetadata().title }}</h3>
-                <p>{{ suite.brazilBonus.getMetadata().instructions }}</p>
-              </div>
-
-              <div class="brazil-pairs">
-                @for (pair of suite.brazilBonus.pairs; track pair.id) {
-                  <div class="pair-row">
-                    <div class="pair-prompt">{{ pair.prompt }}</div>
-                    <select
-                      class="pair-select"
-                      [value]="brazilSelections[pair.id] || ''"
-                      (change)="onBrazilSelect(pair.id, $event)"
-                      [attr.data-testid]="'brazil-select-' + pair.id"
-                    >
-                      <option value="">Selecione a prática de segurança correspondente...</option>
-                      @for (opt of suite.brazilBonus.options; track opt.id) {
-                        <option [value]="opt.id">{{ opt.label }}</option>
-                      }
-                    </select>
-                  </div>
-                }
-              </div>
-
-              <div class="stage-footer">
-                <button
-                  type="button"
-                  class="btn-primary"
-                  (click)="submitBrazilBonus()"
-                  data-testid="submit-brazil-btn"
-                >
-                  Validar Conexão Brasil
-                </button>
-              </div>
-            </div>
-          }
+            }
+          </div>
         </div>
       </div>
 
       @if (feedback) {
         <app-feedback-card
           [feedback]="feedback"
+          (replayAction)="replayFeedback.emit()"
           (continueAction)="continueFeedback.emit()"
         />
       }
@@ -368,561 +247,79 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
   `,
   styles: [
     `
-      .terminal-backdrop {
-        position: absolute;
-        inset: 0;
-        z-index: 25;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        background: rgba(6, 10, 14, 0.8);
-        backdrop-filter: blur(5px);
-      }
-
-      .terminal-window {
-        width: min(940px, 100%);
-        max-height: min(670px, 94vh);
-        background: rgba(15, 22, 30, 0.98);
-        border: 1px solid rgba(56, 229, 140, 0.36);
-        box-shadow: 0 28px 78px rgba(0, 0, 0, 0.78);
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-
-      .terminal-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        padding: 18px 26px;
-        background: rgba(10, 14, 18, 0.85);
-        border-bottom: 1px solid var(--ce-border);
-      }
-
-      .machine-code {
-        display: block;
-        font-family: var(--ce-font-mono);
-        font-size: 11px;
-        letter-spacing: 0.12em;
-        color: var(--ce-amber);
-        margin-bottom: 3px;
-      }
-
-      .machine-title {
-        margin: 0;
-        font-size: 22px;
-        font-weight: 800;
-        color: var(--ce-text-primary);
-      }
-
-      .header-right {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .status-pill {
-        padding: 5px 12px;
-        font-family: var(--ce-font-mono);
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.1em;
-      }
-
-      .status-pill.critical {
-        background: rgba(224, 90, 79, 0.2);
-        border: 1px solid var(--ce-alert);
-        color: #ff9c94;
-      }
-
-      .status-pill.partial {
-        background: rgba(232, 168, 73, 0.2);
-        border: 1px solid var(--ce-amber);
-        color: var(--ce-amber);
-      }
-
-      .status-pill.stabilized {
-        background: rgba(56, 229, 140, 0.2);
-        border: 1px solid var(--ce-phosphor);
-        color: var(--ce-phosphor);
-      }
-
-      .btn-close {
-        padding: 8px 14px;
-        background: transparent;
-        border: 1px solid var(--ce-border);
-        color: var(--ce-text-secondary);
-        font-family: var(--ce-font-mono);
-        font-size: 12px;
-      }
-
-      .btn-close:hover {
-        border-color: var(--ce-text-primary);
-        color: var(--ce-text-primary);
-      }
-
-      .stepper {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        background: rgba(10, 14, 18, 0.65);
-        border-bottom: 1px solid var(--ce-border);
-      }
-
-      .step-tab {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 12px 10px;
-        background: transparent;
-        border: none;
-        border-bottom: 2px solid transparent;
-        color: var(--ce-text-secondary);
-        font-size: 12px;
-        font-weight: 700;
-      }
-
-      .step-tab.active {
-        color: var(--ce-text-primary);
-        background: rgba(56, 229, 140, 0.08);
-        border-bottom-color: var(--ce-phosphor);
-      }
-
-      .step-tab.done .step-num {
-        background: var(--ce-phosphor);
-        color: #081014;
-      }
-
-      .step-tab:disabled {
-        opacity: 0.42;
-        cursor: not-allowed;
-      }
-
-      .step-num {
-        width: 20px;
-        height: 20px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: var(--ce-font-mono);
-        font-size: 11px;
-        background: rgba(255, 255, 255, 0.1);
-      }
-
-      .terminal-body {
-        padding: 24px 28px;
-        overflow-y: auto;
-        flex: 1;
-      }
-
-      .scenario-chip {
-        display: inline-block;
-        padding: 4px 10px;
-        margin-bottom: 12px;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid var(--ce-border);
-        font-family: var(--ce-font-mono);
-        font-size: 11px;
-        color: var(--ce-text-secondary);
-      }
-
-      .lead-text {
-        margin: 0 0 18px;
-        font-size: 16px;
-        line-height: 1.6;
-        color: var(--ce-text-primary);
-      }
-
-      .objective-card {
-        padding: 14px 18px;
-        background: rgba(10, 14, 18, 0.72);
-        border-left: 3px solid var(--ce-phosphor);
-        margin-bottom: 18px;
-      }
-
-      .card-eyebrow {
-        display: block;
-        font-family: var(--ce-font-mono);
-        font-size: 11px;
-        letter-spacing: 0.1em;
-        color: var(--ce-phosphor);
-        margin-bottom: 6px;
-      }
-
-      .objective-card p {
-        margin: 0;
-        font-size: 14px;
-        line-height: 1.5;
-        color: var(--ce-text-secondary);
-      }
-
-      .stages-preview-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 12px;
-        margin-bottom: 20px;
-      }
-
-      .preview-card {
-        padding: 14px;
-        background: rgba(10, 14, 18, 0.7);
-        border: 1px solid var(--ce-border);
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .preview-card strong {
-        font-size: 13px;
-        color: var(--ce-text-primary);
-      }
-
-      .preview-card p {
-        margin: 0;
-        font-size: 12px;
-        line-height: 1.45;
-        color: var(--ce-text-secondary);
-      }
-
-      .preview-tag,
-      .mg-tag {
-        display: inline-block;
-        font-family: var(--ce-font-mono);
-        font-size: 10px;
-        font-weight: 800;
-        letter-spacing: 0.1em;
-      }
-
-      .preview-tag.attack,
-      .mg-tag.attack {
-        color: #ff9c94;
-      }
-
-      .preview-tag.defense,
-      .mg-tag.defense {
-        color: var(--ce-phosphor);
-      }
-
-      .preview-tag.brazil,
-      .mg-tag.brazil {
-        color: var(--ce-amber);
-      }
-
-      .roadmap-banner {
-        padding: 14px 18px;
-        background: rgba(232, 168, 73, 0.12);
-        border: 1px solid rgba(232, 168, 73, 0.45);
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: 13px;
-        color: var(--ce-text-secondary);
-      }
-
-      .roadmap-banner strong {
-        font-family: var(--ce-font-mono);
-        font-size: 12px;
-        color: var(--ce-amber);
-      }
-
-      .mg-header h3 {
-        margin: 4px 0 6px;
-        font-size: 20px;
-        color: var(--ce-text-primary);
-      }
-
-      .mg-header p {
-        margin: 0 0 18px;
-        font-size: 14px;
-        color: var(--ce-text-secondary);
-      }
-
-      .enigma-layout {
-        display: grid;
-        grid-template-columns: 1.35fr 1fr;
-        gap: 18px;
-        margin-bottom: 18px;
-      }
-
-      .cipher-panel,
-      .freq-panel {
-        padding: 16px;
-        background: rgba(10, 14, 18, 0.76);
-        border: 1px solid var(--ce-border);
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-      }
-
-      .mono-label {
-        display: block;
-        font-family: var(--ce-font-mono);
-        font-size: 10px;
-        letter-spacing: 0.1em;
-        color: var(--ce-text-secondary);
-        margin-bottom: 6px;
-      }
-
-      .cipher-text,
-      .decoded-text {
-        display: block;
-        padding: 10px 12px;
-        background: #080c10;
-        border: 1px solid var(--ce-border);
-        font-family: var(--ce-font-mono);
-        font-size: 18px;
-        letter-spacing: 0.14em;
-        color: var(--ce-amber);
-      }
-
-      .decoded-text {
-        color: var(--ce-phosphor);
-        border-color: rgba(56, 229, 140, 0.4);
-      }
-
-      .rotors-row {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 10px;
-      }
-
-      .rotor-box {
-        padding: 10px;
-        background: rgba(20, 28, 36, 0.9);
-        border: 1px solid var(--ce-border);
-        text-align: center;
-      }
-
-      .rotor-label {
-        display: block;
-        font-family: var(--ce-font-mono);
-        font-size: 10px;
-        color: var(--ce-text-secondary);
-        margin-bottom: 8px;
-      }
-
-      .rotor-controls {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-      }
-
-      .rotor-btn {
-        width: 30px;
-        height: 30px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid var(--ce-border);
-        color: var(--ce-text-primary);
-        font-size: 16px;
-        font-weight: 700;
-      }
-
-      .rotor-btn:hover {
-        border-color: var(--ce-phosphor);
-        color: var(--ce-phosphor);
-      }
-
-      .rotor-val {
-        font-family: var(--ce-font-mono);
-        font-size: 18px;
-        color: var(--ce-text-primary);
-      }
-
-      .freq-bars {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .freq-row {
-        display: grid;
-        grid-template-columns: 22px 1fr 38px;
-        align-items: center;
-        gap: 8px;
-        font-family: var(--ce-font-mono);
-        font-size: 12px;
-      }
-
-      .freq-letter.highlight {
-        color: var(--ce-phosphor);
-        font-weight: 800;
-      }
-
-      .freq-track {
-        height: 8px;
-        background: rgba(255, 255, 255, 0.08);
-        overflow: hidden;
-      }
-
-      .freq-fill {
-        height: 100%;
-        background: var(--ce-amber);
-        max-width: 100%;
-      }
-
-      .freq-fill.highlight {
-        background: var(--ce-phosphor);
-      }
-
-      .hint-note {
-        margin: 4px 0 0;
-        font-size: 12px;
-        line-height: 1.45;
-        color: var(--ce-text-secondary);
-      }
-
-      .otp-strategies {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
-        margin-bottom: 16px;
-      }
-
-      .strategy-card {
-        text-align: left;
-        padding: 16px;
-        background: rgba(10, 14, 18, 0.78);
-        border: 1px solid var(--ce-border);
-        color: var(--ce-text-primary);
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .strategy-card.selected {
-        border-color: var(--ce-phosphor);
-        background: rgba(56, 229, 140, 0.08);
-      }
-
-      .strategy-card p {
-        margin: 0;
-        font-size: 13px;
-        color: var(--ce-text-secondary);
-      }
-
-      .strategy-badge {
-        font-family: var(--ce-font-mono);
-        font-size: 10px;
-        font-weight: 800;
-      }
-
-      .strategy-badge.warn {
-        color: var(--ce-amber);
-      }
-
-      .strategy-badge.ok {
-        color: var(--ce-phosphor);
-      }
-
-      .xor-console {
-        padding: 16px 18px;
-        background: #080c10;
-        border: 1px solid var(--ce-border);
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        margin-bottom: 18px;
-      }
-
-      .xor-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-      }
-
-      .xor-row.result {
-        padding-top: 10px;
-        border-top: 1px solid var(--ce-border);
-      }
-
-      .xor-label {
-        font-family: var(--ce-font-mono);
-        font-size: 11px;
-        color: var(--ce-text-secondary);
-      }
-
-      .xor-bits {
-        font-family: var(--ce-font-mono);
-        font-size: 17px;
-        letter-spacing: 0.18em;
-        color: var(--ce-text-primary);
-      }
-
-      .xor-bits.accent {
-        color: var(--ce-amber);
-      }
-
-      .xor-row.result .xor-bits {
-        color: var(--ce-phosphor);
-        font-weight: 800;
-      }
-
-      .brazil-pairs {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        margin-bottom: 18px;
-      }
-
-      .pair-row {
-        padding: 14px 16px;
-        background: rgba(10, 14, 18, 0.78);
-        border: 1px solid var(--ce-border);
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      .pair-prompt {
-        font-size: 14px;
-        font-weight: 600;
-        color: var(--ce-text-primary);
-      }
-
-      .pair-select {
-        padding: 10px 12px;
-        background: #080c10;
-        border: 1px solid var(--ce-border);
-        color: var(--ce-text-primary);
-        font-size: 13px;
-      }
-
-      .stage-footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: 12px;
-      }
-
-      .btn-primary {
-        padding: 12px 24px;
-        background: var(--ce-phosphor);
-        border: 1px solid var(--ce-phosphor);
-        color: #081014;
-        font-size: 13px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-      }
-
-      .btn-ghost {
-        padding: 12px 18px;
-        background: transparent;
-        border: 1px solid var(--ce-border);
-        color: var(--ce-text-primary);
-        font-size: 13px;
-        font-weight: 600;
-      }
-
-      @media (max-width: 780px) {
-        .enigma-layout,
-        .otp-strategies,
-        .stages-preview-grid {
-          grid-template-columns: 1fr;
-        }
+      .terminal-backdrop { position: absolute; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(6, 10, 14, 0.82); backdrop-filter: blur(5px); }
+      .terminal-window { width: min(1080px, 100%); height: min(676px, 95vh); background: rgba(15, 22, 30, 0.98); border: 1px solid rgba(56, 229, 140, 0.38); box-shadow: 0 28px 78px rgba(0, 0, 0, 0.8); display: flex; flex-direction: column; overflow: hidden; }
+      .terminal-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 22px; background: rgba(10, 14, 18, 0.9); border-bottom: 1px solid var(--ce-border); }
+      .machine-code { display: block; font-family: var(--ce-font-mono); font-size: 11px; letter-spacing: 0.12em; color: var(--ce-amber); margin-bottom: 2px; }
+      .machine-title { margin: 0; font-size: 20px; font-weight: 800; color: var(--ce-text-primary); }
+      .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .status-pill, .freemode-pill, .dev-pill { padding: 5px 10px; font-family: var(--ce-font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
+      .dev-pill { background: rgba(232, 168, 73, 0.14); border: 1px solid rgba(232, 168, 73, 0.45); color: var(--ce-amber); }
+      .freemode-pill { background: rgba(56, 229, 140, 0.14); border: 1px solid rgba(56, 229, 140, 0.5); color: var(--ce-phosphor); }
+      .status-pill.critical { background: rgba(224, 90, 79, 0.2); border: 1px solid var(--ce-alert); color: #ff9c94; }
+      .status-pill.partial { background: rgba(232, 168, 73, 0.2); border: 1px solid var(--ce-amber); color: var(--ce-amber); }
+      .status-pill.stabilized { background: rgba(56, 229, 140, 0.2); border: 1px solid var(--ce-phosphor); color: var(--ce-phosphor); }
+      .btn-close { padding: 7px 13px; background: transparent; border: 1px solid var(--ce-border); color: var(--ce-text-secondary); font-family: var(--ce-font-mono); font-size: 11px; }
+      .btn-close:hover { border-color: var(--ce-text-primary); color: var(--ce-text-primary); }
+
+      .workspace-grid { display: grid; grid-template-columns: 286px 1fr; flex: 1; min-height: 0; }
+      .options-sidebar { background: rgba(9, 14, 19, 0.9); border-right: 1px solid var(--ce-border); padding: 16px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+      .sidebar-head { display: flex; align-items: center; justify-content: space-between; font-family: var(--ce-font-mono); font-size: 10px; letter-spacing: 0.08em; color: var(--ce-text-secondary); }
+      .sidebar-count { color: var(--ce-phosphor); font-weight: 700; }
+      .options-list { display: flex; flex-direction: column; gap: 8px; }
+      .option-item { text-align: left; padding: 12px; background: rgba(16, 24, 32, 0.85); border: 1px solid var(--ce-border); color: var(--ce-text-primary); display: flex; flex-direction: column; gap: 4px; transition: border-color 0.15s ease, background 0.15s ease; }
+      .option-item:hover { border-color: rgba(56, 229, 140, 0.55); }
+      .option-item.active { border-color: var(--ce-phosphor); background: rgba(56, 229, 140, 0.11); box-shadow: inset 3px 0 0 var(--ce-phosphor); }
+      .brazil-item.active { border-color: var(--ce-amber); background: rgba(232, 168, 73, 0.11); box-shadow: inset 3px 0 0 var(--ce-amber); }
+      .option-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .opt-badge { font-family: var(--ce-font-mono); font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: var(--ce-text-secondary); }
+      .opt-badge.primary { color: var(--ce-phosphor); }
+      .opt-badge.brazil { color: var(--ce-amber); }
+      .test-dot { padding: 1px 6px; font-family: var(--ce-font-mono); font-size: 9px; font-weight: 800; background: rgba(232, 168, 73, 0.18); color: var(--ce-amber); border: 1px solid rgba(232, 168, 73, 0.45); }
+      .test-dot.passed { background: rgba(56, 229, 140, 0.2); color: var(--ce-phosphor); border-color: rgba(56, 229, 140, 0.55); }
+      .opt-title { font-size: 13px; line-height: 1.3; color: var(--ce-text-primary); }
+      .opt-genre { font-size: 11px; color: var(--ce-text-secondary); }
+      .sidebar-divider { height: 1px; background: var(--ce-border); margin: 4px 0; }
+
+      .study-panel { padding: 20px 26px; overflow-y: auto; display: flex; flex-direction: column; }
+      .study-content, .brazil-content { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+      .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+      .hero-tag { padding: 3px 9px; font-family: var(--ce-font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; background: rgba(56, 229, 140, 0.14); border: 1px solid rgba(56, 229, 140, 0.45); color: var(--ce-phosphor); }
+      .hero-tag.period, .hero-tag.brazil { background: rgba(232, 168, 73, 0.14); border-color: rgba(232, 168, 73, 0.45); color: var(--ce-amber); }
+      .proto-title { margin: 0 0 5px; font-size: 22px; font-weight: 800; color: var(--ce-text-primary); }
+      .proto-pitch { margin: 0; font-size: 14px; color: var(--ce-text-secondary); }
+
+      .study-block { padding: 13px 16px; background: rgba(10, 14, 18, 0.78); border-left: 3px solid var(--ce-amber); display: flex; flex-direction: column; gap: 6px; }
+      .study-block.connection { border-left-color: var(--ce-phosphor); }
+      .block-eyebrow { font-family: var(--ce-font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: var(--ce-amber); }
+      .study-block.connection .block-eyebrow, .tutorial-section .block-eyebrow { color: var(--ce-phosphor); }
+      .study-block p { margin: 0; font-size: 14px; line-height: 1.52; color: var(--ce-text-primary); }
+      .source-strip { font-family: var(--ce-font-mono); font-size: 11px; color: var(--ce-text-secondary); }
+
+      .tutorial-section { display: flex; flex-direction: column; gap: 10px; }
+      .rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .rule-card { padding: 12px 14px; background: rgba(10, 14, 18, 0.8); border: 1px solid var(--ce-border); display: flex; flex-direction: column; gap: 5px; }
+      .rule-card.win { border-top: 2px solid var(--ce-phosphor); }
+      .rule-card.fail { border-top: 2px solid var(--ce-alert); }
+      .rule-label { font-family: var(--ce-font-mono); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: var(--ce-phosphor); }
+      .rule-card.fail .rule-label { color: #ff9c94; }
+      .rule-card p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ce-text-secondary); }
+      .controls-bar { padding: 10px 14px; background: #080c10; border: 1px solid var(--ce-border); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-family: var(--ce-font-mono); font-size: 12px; color: var(--ce-text-primary); }
+      .ctrl-label { color: var(--ce-amber); font-weight: 800; font-size: 10px; letter-spacing: 0.08em; }
+
+      .study-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--ce-border); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+      .footer-note { font-size: 12px; color: var(--ce-text-secondary); }
+      .btn-play { padding: 13px 28px; background: var(--ce-phosphor); border: 1px solid var(--ce-phosphor); color: #081014; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; box-shadow: 0 0 22px rgba(56, 229, 140, 0.25); }
+      .btn-ghost { padding: 11px 16px; background: transparent; border: 1px solid var(--ce-border); color: var(--ce-text-primary); font-size: 12px; font-weight: 700; }
+
+      .brazil-pairs { display: flex; flex-direction: column; gap: 10px; }
+      .pair-row { padding: 12px 14px; background: rgba(10, 14, 18, 0.78); border: 1px solid var(--ce-border); display: flex; flex-direction: column; gap: 7px; }
+      .pair-prompt { font-size: 14px; font-weight: 600; color: var(--ce-text-primary); }
+      .pair-select { padding: 10px 12px; background: #080c10; border: 1px solid var(--ce-border); color: var(--ce-text-primary); font-size: 13px; }
+
+      @media (max-width: 820px) {
+        .workspace-grid { grid-template-columns: 1fr; }
+        .rules-grid { grid-template-columns: 1fr; }
       }
     `,
   ],
@@ -931,42 +328,54 @@ export class MachineTerminalModalComponent implements OnChanges {
   @Input({ required: true }) machine!: MachineDefinition;
   @Input({ required: true }) progress!: MachineProgress;
   @Input({ required: true }) stage: MachineStage = 'briefing';
+  @Input({ required: true }) selectedPrototypeId: ArenaPrototypeId = 'm1-rotors';
+  @Input() testedPrototypes: Readonly<Record<string, 'passed' | 'failed'>> = {};
   @Input() feedback: FeedbackCardData | null = null;
+  @Input() freeMode = false;
 
   @Output() readonly stageChange = new EventEmitter<MachineStage>();
+  @Output() readonly selectPrototype = new EventEmitter<ArenaPrototypeId>();
+  @Output() readonly launchArena = new EventEmitter<ArenaPrototypeId>();
   @Output() readonly evaluated = new EventEmitter<{
     readonly machineId: MachineId;
     readonly kind: MinigameKind;
     readonly result: MinigameEvaluationResult;
   }>();
+  @Output() readonly replayFeedback = new EventEmitter<void>();
   @Output() readonly continueFeedback = new EventEmitter<void>();
   @Output() readonly close = new EventEmitter<void>();
 
-  readonly suite = new MachineOneSuite();
+  @ViewChild('studyPanel') private studyPanelRef?: ElementRef<HTMLDivElement>;
 
-  rotors: [number, number, number] = [0, 0, 0];
-  otpStrategy: OtpStrategy = 'reuse-short-key';
-  randomOtpKey = this.suite.defense.recommendedRandomKey;
+  readonly registry = new MachineSuiteRegistry();
   brazilSelections: Record<string, string> = {};
 
   private stageStartedAt = Date.now();
-  private attemptCountByKind: { attack: number; defense: number; brazil: number } = {
-    attack: 0,
-    defense: 0,
-    brazil: 0,
-  };
+  private brazilAttempts = 0;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['stage'] || changes['machine']) {
       this.stageStartedAt = Date.now();
     }
     if (changes['machine']) {
-      this.rotors = [0, 0, 0];
-      this.otpStrategy = 'reuse-short-key';
-      this.randomOtpKey = this.suite.defense.recommendedRandomKey;
       this.brazilSelections = {};
-      this.attemptCountByKind = { attack: 0, defense: 0, brazil: 0 };
+      this.brazilAttempts = 0;
     }
+  }
+
+  get machinePrototypes(): readonly ArenaPrototypeDefinition[] {
+    return getPrototypesByMachine(this.machine.id);
+  }
+
+  get activePrototype(): ArenaPrototypeDefinition {
+    return (
+      this.machinePrototypes.find((p) => p.id === this.selectedPrototypeId) ??
+      this.machinePrototypes[0]
+    );
+  }
+
+  get testedCountInMachine(): number {
+    return this.machinePrototypes.filter((p) => Boolean(this.testedPrototypes[p.id])).length;
   }
 
   get status(): MachineStatus {
@@ -983,78 +392,20 @@ export class MachineTerminalModalComponent implements OnChanges {
     return 'CRÍTICO';
   }
 
-  get decodedPreview(): string {
-    return this.suite.attack.previewDecryption(this.rotors);
+  get activeBrazilChallenge() {
+    return this.registry.getBrazilChallenge(this.machine.id);
   }
 
-  get liveFrequencies(): readonly LetterFrequency[] {
-    return computeLetterFrequencies(this.decodedPreview, 5);
-  }
-
-  get activeOtpKey(): string {
-    return this.otpStrategy === 'random-one-time-key'
-      ? this.randomOtpKey
-      : this.suite.defense.shortReusedKey;
-  }
-
-  get expandedOtpKey(): string {
-    const key = this.activeOtpKey;
-    const len = this.suite.defense.messageBits.length;
-    return key.repeat(Math.ceil(len / key.length)).slice(0, len);
-  }
-
-  get otpXorOutput(): string {
-    return xorBinaryStrings(this.suite.defense.messageBits, this.activeOtpKey);
+  onSelectPrototype(prototypeId: ArenaPrototypeId): void {
+    this.selectPrototype.emit(prototypeId);
+    if (this.studyPanelRef?.nativeElement) {
+      this.studyPanelRef.nativeElement.scrollTop = 0;
+    }
   }
 
   selectStage(next: MachineStage): void {
     this.stageStartedAt = Date.now();
     this.stageChange.emit(next);
-  }
-
-  adjustRotor(index: number, delta: number): void {
-    const next: [number, number, number] = [...this.rotors];
-    next[index] = (next[index] + delta + 26) % 26;
-    this.rotors = next;
-  }
-
-  submitAttack(): void {
-    this.attemptCountByKind.attack += 1;
-    const elapsed = Math.max(500, Date.now() - this.stageStartedAt);
-    const result = this.suite.attack.evaluate(
-      { rotors: this.rotors },
-      this.attemptCountByKind.attack,
-      elapsed
-    );
-    this.evaluated.emit({ machineId: this.machine.id, kind: 'attack', result });
-  }
-
-  selectOtpStrategy(strategy: OtpStrategy): void {
-    this.otpStrategy = strategy;
-  }
-
-  regenerateRandomOtpKey(): void {
-    let bits = '';
-    for (let i = 0; i < this.suite.defense.messageBits.length; i += 1) {
-      bits += Math.random() >= 0.5 ? '1' : '0';
-    }
-    this.randomOtpKey = bits.includes('0') && bits.includes('1') ? bits : this.suite.defense.recommendedRandomKey;
-  }
-
-  submitDefense(): void {
-    this.attemptCountByKind.defense += 1;
-    const elapsed = Math.max(500, Date.now() - this.stageStartedAt);
-    const reused = this.otpStrategy === 'reuse-short-key';
-    const result = this.suite.defense.evaluate(
-      {
-        strategy: this.otpStrategy,
-        keyBits: this.activeOtpKey,
-        reusedKey: reused,
-      },
-      this.attemptCountByKind.defense,
-      elapsed
-    );
-    this.evaluated.emit({ machineId: this.machine.id, kind: 'defense', result });
   }
 
   onBrazilSelect(pairId: string, event: Event): void {
@@ -1066,11 +417,11 @@ export class MachineTerminalModalComponent implements OnChanges {
   }
 
   submitBrazilBonus(): void {
-    this.attemptCountByKind.brazil += 1;
+    this.brazilAttempts += 1;
     const elapsed = Math.max(500, Date.now() - this.stageStartedAt);
-    const result = this.suite.brazilBonus.evaluate(
+    const result = this.activeBrazilChallenge.evaluate(
       { selections: this.brazilSelections },
-      this.attemptCountByKind.brazil,
+      this.brazilAttempts,
       elapsed
     );
     this.evaluated.emit({ machineId: this.machine.id, kind: 'brazil', result });

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { BootScene } from '../scenes/boot.scene';
+import { CyberArenaScene } from '../scenes/cyber-arena.scene';
 import { GalleryScene } from '../scenes/gallery.scene';
 
 export const LOGICAL_WIDTH = 1280;
@@ -21,6 +22,6 @@ export function createPhaserConfig(parent: HTMLElement): Phaser.Types.Core.GameC
       width: LOGICAL_WIDTH,
       height: LOGICAL_HEIGHT,
     },
-    scene: [BootScene, GalleryScene],
+    scene: [BootScene, GalleryScene, CyberArenaScene],
   };
 }

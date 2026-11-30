@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { EraDefinition } from '../../../../../game/data/era.models';
 
 @Component({
@@ -58,7 +58,7 @@ import { EraDefinition } from '../../../../../game/data/era.models';
               (change)="onFreeModeChange($event)"
               data-testid="start-freemode-checkbox"
             />
-            <span>Modo Livre (libera acesso direto às 5 Máquinas para apresentação/testes)</span>
+            <span>Modo Livre (libera acesso direto às 5 Máquinas e a todos os minijogos para testes)</span>
           </label>
 
           <div class="actions-row">
@@ -296,10 +296,12 @@ import { EraDefinition } from '../../../../../game/data/era.models';
     `,
   ],
 })
-export class StartScreenComponent {
+export class StartScreenComponent implements OnChanges {
   @Input({ required: true }) era!: EraDefinition;
   @Input() ready = false;
   @Input() isFullscreen = false;
+  @Input() initialPlayerName = '';
+  @Input() initialFreeMode = false;
 
   @Output() readonly start = new EventEmitter<{
     readonly playerName: string;
@@ -311,6 +313,15 @@ export class StartScreenComponent {
   playerName = '';
   freeModeEnabled = false;
   showValidationError = false;
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['initialPlayerName'] && this.initialPlayerName && !this.playerName) {
+      this.playerName = this.initialPlayerName;
+    }
+    if (changes['initialFreeMode']) {
+      this.freeModeEnabled = this.initialFreeMode;
+    }
+  }
 
   onNameInput(event: Event): void {
     const target = event.target as HTMLInputElement | null;

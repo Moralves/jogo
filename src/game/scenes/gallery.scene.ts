@@ -110,6 +110,9 @@ export class GalleryScene extends Phaser.Scene {
     }
 
     this.bindBusEvents();
+    this.events.on(Phaser.Scenes.Events.WAKE, () => {
+      this.input.keyboard?.resetKeys();
+    });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.cleanup());
 
@@ -179,6 +182,28 @@ export class GalleryScene extends Phaser.Scene {
       }),
       gameEventBus.on('ui:sync-machine-statuses', ({ machines }) => {
         this.exhibitsSystem.setMachineStatuses(machines);
+      }),
+      gameEventBus.on('ui:focus-machine', ({ machineId }) => {
+        const target = this.era.exhibits.find((exhibit) => exhibit.id === machineId);
+        if (!target) {
+          return;
+        }
+        this.player.moveToX(target.worldX);
+        const proximity = this.exhibitsSystem.evaluateProximity(
+          this.player.x,
+          16,
+          this.inputLocked
+        );
+        gameEventBus.emit('game:proximity-changed', { exhibit: proximity.active });
+      }),
+      gameEventBus.on('ui:start-arena', ({ prototypeId }) => {
+        this.inputLocked = true;
+        this.player.update(16, false, false, true);
+        if (this.scene.isActive('CyberArenaScene')) {
+          this.scene.stop('CyberArenaScene');
+        }
+        this.scene.launch('CyberArenaScene', { prototypeId });
+        this.scene.sleep();
       }),
       gameEventBus.on('ui:restart-era', () => {
         this.player.reset();

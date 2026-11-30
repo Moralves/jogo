@@ -1,6 +1,12 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { MACHINES_DATA } from '../../domain/data/machines.data';
 import {
+  ArenaPrototypeId,
+  buildArenaEvaluationResult,
+  getPrototypeById,
+  getPrototypesByMachine,
+} from '../../domain/entities/arena-debrief';
+import {
   AnalystProfile,
   AuditReportSummary,
   FeedbackCardData,
@@ -25,7 +31,7 @@ import { gameEventBus } from '../../../game/events/game-event-bus';
 import { AnalyticsApiService } from './analytics-api.service';
 import { TelemetryService } from './telemetry.service';
 
-export type MuseumScreenState = 'start' | 'exploring' | 'inspecting' | 'completed';
+export type MuseumScreenState = 'start' | 'exploring' | 'inspecting' | 'playing-arena' | 'completed';
 
 function createInitialProgressMap(): Readonly<Record<MachineId, MachineProgress>> {
   return {
@@ -58,12 +64,15 @@ export class MuseumStateService {
   );
   private readonly activeMachineIdSignal = signal<MachineId | null>(null);
   private readonly activeStageSignal = signal<MachineStage>('briefing');
+  private readonly activePrototypeIdSignal = signal<ArenaPrototypeId>('m1-rotors');
+  private readonly testedPrototypesSignal = signal<Readonly<Record<string, 'passed' | 'failed'>>>({});
   private readonly activeFeedbackSignal = signal<FeedbackCardData | null>(null);
   private readonly lockedNoticeSignal = signal<string | null>(null);
   private readonly apiReportOpenSignal = signal<boolean>(false);
 
   private machineEnteredAt = 0;
   private briefingEnteredAt = 0;
+  private arenaAttemptsByKey: Record<string, number> = {};
 
   readonly era = computed<EraDefinition>(() => getEraDefinition(this.eraIdSignal()));
   readonly machines = signal<readonly MachineDefinition[]>(MACHINES_DATA).asReadonly();
@@ -75,6 +84,8 @@ export class MuseumStateService {
   readonly freeMode = this.freeModeSignal.asReadonly();
   readonly progressMap = this.progressMapSignal.asReadonly();
   readonly activeStage = this.activeStageSignal.asReadonly();
+  readonly activePrototypeId = this.activePrototypeIdSignal.asReadonly();
+  readonly testedPrototypes = this.testedPrototypesSignal.asReadonly();
   readonly activeFeedback = this.activeFeedbackSignal.asReadonly();
   readonly lockedNotice = this.lockedNoticeSignal.asReadonly();
   readonly apiReportOpen = this.apiReportOpenSignal.asReadonly();
@@ -175,6 +186,15 @@ export class MuseumStateService {
     this.syncHubToPhaser();
   }
 
+  focusMachineInFreeMode(machineId: MachineId): void {
+    if (!this.freeModeSignal()) {
+      return;
+    }
+    this.apiReportOpenSignal.set(false);
+    gameEventBus.emit('ui:focus-machine', { machineId });
+    this.openExhibitById(machineId);
+  }
+
   returnToStart(): void {
     this.activeMachineIdSignal.set(null);
     this.activeFeedbackSignal.set(null);
@@ -220,6 +240,10 @@ export class MuseumStateService {
     this.lockedNoticeSignal.set(null);
     this.activeMachineIdSignal.set(machine.id);
     this.activeStageSignal.set('briefing');
+    const machinePrototypes = getPrototypesByMachine(machine.id);
+    if (machinePrototypes[0]) {
+      this.activePrototypeIdSignal.set(machinePrototypes[0].id);
+    }
     this.activeFeedbackSignal.set(null);
     this.screenSignal.set('inspecting');
 
@@ -263,6 +287,78 @@ export class MuseumStateService {
     this.activeStageSignal.set(stage);
   }
 
+  selectPrototype(prototypeId: ArenaPrototypeId): void {
+    this.activePrototypeIdSignal.set(prototypeId);
+    this.activeFeedbackSignal.set(null);
+    this.activeStageSignal.set('briefing');
+  }
+
+  launchArena(prototypeId?: ArenaPrototypeId): void {
+    const targetId = prototypeId ?? this.activePrototypeIdSignal();
+    const proto = getPrototypeById(targetId);
+    this.activeMachineIdSignal.set(proto.machineId);
+    this.activePrototypeIdSignal.set(proto.id);
+    this.setStage(proto.slotKind);
+    this.screenSignal.set('playing-arena');
+    gameEventBus.emit('ui:start-arena', { prototypeId: proto.id });
+  }
+
+  restartActiveArena(): void {
+    if (this.screenSignal() !== 'playing-arena') {
+      return;
+    }
+    gameEventBus.emit('ui:restart-arena', undefined);
+  }
+
+  abortArena(): void {
+    if (this.screenSignal() !== 'playing-arena') {
+      return;
+    }
+    gameEventBus.emit('ui:abort-arena', undefined);
+    this.activeStageSignal.set('briefing');
+    this.screenSignal.set('inspecting');
+    gameEventBus.emit('ui:set-input-locked', { locked: true });
+  }
+
+  handleArenaFinished(payload: {
+    readonly machineId: MachineId;
+    readonly prototypeId: ArenaPrototypeId;
+    readonly kind: 'attack' | 'defense';
+    readonly passed: boolean;
+    readonly scoreBonus: number;
+    readonly responseTimeMs: number;
+    readonly summaryMetric: string;
+  }): void {
+    const attempts = (this.arenaAttemptsByKey[payload.prototypeId] ?? 0) + 1;
+    this.arenaAttemptsByKey[payload.prototypeId] = attempts;
+
+    this.testedPrototypesSignal.update((current) => ({
+      ...current,
+      [payload.prototypeId]:
+        current[payload.prototypeId] === 'passed'
+          ? 'passed'
+          : payload.passed
+            ? 'passed'
+            : 'failed',
+    }));
+
+    const result = buildArenaEvaluationResult({
+      prototypeId: payload.prototypeId,
+      passed: payload.passed,
+      scoreBonus: payload.scoreBonus,
+      responseTimeMs: payload.responseTimeMs,
+      attempts,
+      summaryMetric: payload.summaryMetric,
+    });
+
+    this.activeMachineIdSignal.set(payload.machineId);
+    this.activePrototypeIdSignal.set(payload.prototypeId);
+    this.activeStageSignal.set('briefing');
+    this.screenSignal.set('inspecting');
+    gameEventBus.emit('ui:set-input-locked', { locked: true });
+    this.recordStageEvaluation(payload.machineId, payload.kind, result);
+  }
+
   recordStageEvaluation(
     machineId: MachineId,
     kind: MinigameKind,
@@ -280,8 +376,10 @@ export class MuseumStateService {
 
     const updated: MachineProgress = {
       ...prev,
-      attackCompleted: prev.attackCompleted || (kind === 'attack' && result.passed),
-      defenseCompleted: prev.defenseCompleted || (kind === 'defense' && result.passed),
+      attackCompleted:
+        prev.attackCompleted || ((kind === 'attack' || kind === 'defense') && result.passed),
+      defenseCompleted:
+        prev.defenseCompleted || ((kind === 'attack' || kind === 'defense') && result.passed),
       brazilCompleted: prev.brazilCompleted || (kind === 'brazil' && result.passed),
       totalPoints: prev.totalPoints + pointsToAdd,
       totalAttempts: prev.totalAttempts + 1,
@@ -341,6 +439,17 @@ export class MuseumStateService {
     this.syncHubToPhaser();
   }
 
+  replayAfterFeedback(): void {
+    const feedback = this.activeFeedbackSignal();
+    this.activeFeedbackSignal.set(null);
+    if (!feedback) {
+      return;
+    }
+    if (feedback.kind === 'attack' || feedback.kind === 'defense') {
+      this.launchArena(this.activePrototypeIdSignal());
+    }
+  }
+
   continueAfterFeedback(): void {
     const feedback = this.activeFeedbackSignal();
     if (!feedback) {
@@ -349,17 +458,13 @@ export class MuseumStateService {
 
     this.activeFeedbackSignal.set(null);
 
-    if (!feedback.passed) {
+    if (feedback.kind === 'brazil' && feedback.passed) {
+      this.closeExhibit();
       return;
     }
 
-    if (feedback.kind === 'attack') {
-      this.activeStageSignal.set('defense');
-    } else if (feedback.kind === 'defense') {
-      this.activeStageSignal.set('brazil');
-    } else {
-      this.closeExhibit();
-    }
+    // Return to the Machine's Study & Prototype Options selector so the team can pick the next game
+    this.activeStageSignal.set('briefing');
   }
 
   closeExhibit(): void {
@@ -404,6 +509,8 @@ export class MuseumStateService {
 
   restartExperience(): void {
     this.progressMapSignal.set(createInitialProgressMap());
+    this.arenaAttemptsByKey = {};
+    this.testedPrototypesSignal.set({});
     this.activeMachineIdSignal.set(null);
     this.activeFeedbackSignal.set(null);
     this.nearbyExhibitSignal.set(null);
