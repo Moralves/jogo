@@ -1,6 +1,7 @@
 import { ArenaPrototypeId } from '../../app/domain/entities/arena-debrief';
 import { CharacterId } from '../../app/domain/models/character.models';
 import { MachineHubSyncState, MachineId } from '../../app/domain/models/machine.models';
+import { ArenaSkillModifiers, SkillId } from '../../app/domain/models/skill.models';
 import { ExhibitDefinition } from '../data/era.models';
 
 export interface GameEventMap {
@@ -11,7 +12,7 @@ export interface GameEventMap {
   'game:arena-finished': {
     readonly machineId: MachineId;
     readonly prototypeId: ArenaPrototypeId;
-    readonly kind: 'attack' | 'defense';
+    readonly kind: 'attack' | 'defense' | 'brazil';
     readonly passed: boolean;
     readonly scoreBonus: number;
     readonly responseTimeMs: number;
@@ -23,8 +24,18 @@ export interface GameEventMap {
   'ui:trigger-interact': undefined;
   'ui:mark-visited': { readonly visitedIds: readonly string[] };
   'ui:sync-machine-statuses': { readonly machines: readonly MachineHubSyncState[] };
+  'ui:sync-skills': {
+    readonly unlockedSkillIds: readonly SkillId[];
+    readonly modifiers: ArenaSkillModifiers;
+  };
   'ui:focus-machine': { readonly machineId: string };
-  'ui:start-arena': { readonly prototypeId: ArenaPrototypeId; readonly characterId: CharacterId };
+  'ui:start-arena': {
+    readonly prototypeId: ArenaPrototypeId;
+    readonly characterId: CharacterId;
+    readonly unlockedSkillIds: readonly SkillId[];
+    readonly modifiers: ArenaSkillModifiers;
+  };
+  'ui:set-arena-paused': { readonly paused: boolean };
   'ui:restart-arena': undefined;
   'ui:abort-arena': undefined;
 }
