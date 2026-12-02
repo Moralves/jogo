@@ -134,7 +134,7 @@ export class ExhibitInteractionSystem {
     }
   }
 
-  update(playerX: number, deltaMs: number, inputLocked: boolean): ExhibitDefinition | null {
+  private update(playerX: number, deltaMs: number, inputLocked: boolean): void {
     this.elapsed += deltaMs * 0.001;
 
     let closest: ExhibitNode | null = null;
@@ -189,10 +189,7 @@ export class ExhibitInteractionSystem {
       }
     }
 
-    const nextActive = closest?.definition ?? null;
-    const changed = nextActive?.id !== this.activeExhibit?.id;
-    this.activeExhibit = nextActive;
-    return changed ? nextActive : (undefined as unknown as ExhibitDefinition | null);
+    this.activeExhibit = closest?.definition ?? null;
   }
 
   evaluateProximity(

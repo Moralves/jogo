@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { DEFAULT_CHARACTER_ID, getCharacterDefinition } from '../../app/domain/data/characters.data';
 import { CharacterDefinition, CharacterId } from '../../app/domain/models/character.models';
+import { synthSfx } from '../systems/synth-sfx.system';
 
-export type PlayerAnimState = 'idle' | 'walk';
+export type PlayerAnimState = 'idle' | 'walk' | 'jump' | 'dash';
 export type FacingDirection = 'left' | 'right';
 
 export interface PlayerConfig {
@@ -22,12 +23,25 @@ export class PlayerEntity {
   private readonly minX: number;
   private readonly maxX: number;
   private readonly speedPxPerSec: number;
+  private readonly baseScale: number;
   private readonly startX: number;
   private readonly floorY: number;
 
   private character: CharacterDefinition;
+  private speedMultiplier = 1;
   private animState: PlayerAnimState = 'idle';
   private facing: FacingDirection = 'right';
+
+  // Tactile Lobby Jump & Matrix Shift-Dash state
+  private velocityY = 0;
+  private isGrounded = true;
+  private dashTimer = 0;
+  private readonly dashDuration = 0.22;
+  private dashCooldown = 0;
+  private dashDir: 1 | -1 = 1;
+  private afterimageTimer = 0;
+  private afterimageStep = 0;
+  private squashTimer = 0;
 
   constructor(scene: Phaser.Scene, config: PlayerConfig) {
     this.scene = scene;
@@ -36,7 +50,7 @@ export class PlayerEntity {
     this.startX = config.startX;
     this.floorY = config.floorY;
     this.speedPxPerSec = config.speedPxPerSec ?? 225;
-    const scale = config.scale ?? 2.25;
+    this.baseScale = config.scale ?? 1.15;
 
     this.character = getCharacterDefinition(config.characterId ?? DEFAULT_CHARACTER_ID);
     this.ensureAnimations(this.character);
@@ -47,8 +61,8 @@ export class PlayerEntity {
 
     this.sprite = scene.add
       .sprite(config.startX, config.floorY, this.character.textureKey, 0)
-      .setOrigin(0.5, 0.96)
-      .setScale(scale)
+      .setOrigin(0.5, 0.97)
+      .setScale(this.baseScale)
       .setDepth(40);
 
     this.sprite.play(this.character.idleAnimKey);
@@ -69,12 +83,17 @@ export class PlayerEntity {
     );
   }
 
+  setSpeedMultiplier(multiplier: number): void {
+    this.speedMultiplier = Math.max(0.5, Math.min(2, multiplier));
+    this.sprite.anims.timeScale = this.speedMultiplier;
+  }
+
   private ensureAnimations(character: CharacterDefinition): void {
     if (!this.scene.anims.exists(character.idleAnimKey)) {
       this.scene.anims.create({
         key: character.idleAnimKey,
         frames: this.scene.anims.generateFrameNumbers(character.textureKey, { start: 0, end: 3 }),
-        frameRate: 5,
+        frameRate: 3.5,
         repeat: -1,
       });
     }
@@ -83,40 +102,143 @@ export class PlayerEntity {
       this.scene.anims.create({
         key: character.walkAnimKey,
         frames: this.scene.anims.generateFrameNumbers(character.textureKey, { start: 4, end: 9 }),
-        frameRate: 9,
+        frameRate: 10.5,
         repeat: -1,
       });
     }
   }
 
-  update(deltaMs: number, moveLeft: boolean, moveRight: boolean, locked: boolean): void {
+  update(
+    deltaMs: number,
+    moveLeft: boolean,
+    moveRight: boolean,
+    locked: boolean,
+    jumpPressed = false,
+    dashPressed = false
+  ): void {
+    const dtSec = Math.min(deltaMs, 100) / 1000;
+    this.dashCooldown = Math.max(0, this.dashCooldown - dtSec);
+    this.afterimageTimer = Math.max(0, this.afterimageTimer - dtSec);
+
     if (locked) {
+      this.landImmediately();
       this.setIdle();
       return;
     }
 
     const direction = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
 
-    if (direction === 0) {
-      this.setIdle();
-      return;
+    // 1. Trigger Matrix Shift Dash (works on ground and mid-air!)
+    if (dashPressed && this.dashCooldown <= 0 && this.dashTimer <= 0) {
+      this.dashDir =
+        direction !== 0 ? (direction > 0 ? 1 : -1) : this.facing === 'right' ? 1 : -1;
+      this.facing = this.dashDir < 0 ? 'left' : 'right';
+      this.sprite.setFlipX(this.facing === 'left');
+      this.dashTimer = this.dashDuration;
+      this.dashCooldown = 0.52;
+      this.velocityY = 0;
+      this.afterimageTimer = 0;
+      this.afterimageStep = 0;
+      this.updateDashPose(0);
+      synthSfx.playDash();
+      this.spawnDashIgnitionFx(this.sprite.x, this.sprite.y - 84, this.dashDir);
     }
 
-    const dtSec = Math.min(deltaMs, 100) / 1000;
-    const nextX = Phaser.Math.Clamp(
-      this.sprite.x + direction * this.speedPxPerSec * dtSec,
-      this.minX,
-      this.maxX
-    );
+    // 2. Trigger Athletic Jump (SPACE / W / UP when grounded)
+    if (jumpPressed && this.isGrounded && this.dashTimer <= 0) {
+      this.isGrounded = false;
+      this.velocityY = -560;
+      this.squashTimer = 0.11;
+      this.sprite.setScale(this.baseScale * 0.94, this.baseScale * 1.07);
+      this.setJumpPoseByVelocity(this.velocityY);
+      synthSfx.playJump();
+      this.spawnDustBurst(this.sprite.x, this.floorY, 0x38e58c, 7);
+    }
 
-    const moved = Math.abs(nextX - this.sprite.x) > 0.01;
-    this.sprite.x = nextX;
-    this.shadow.x = nextX;
+    // 3. Horizontal movement (Matrix Dash streak vs normal walking)
+    let movedHorizontally = false;
+    if (this.dashTimer > 0) {
+      this.dashTimer = Math.max(0, this.dashTimer - dtSec);
+      const progress = 1 - this.dashTimer / this.dashDuration;
+      this.updateDashPose(progress);
 
-    this.facing = direction < 0 ? 'left' : 'right';
-    this.sprite.setFlipX(this.facing === 'left');
+      const dashSpeed = (progress < 0.8 ? 810 : 420) * this.speedMultiplier;
+      const nextX = Phaser.Math.Clamp(
+        this.sprite.x + this.dashDir * dashSpeed * dtSec,
+        this.minX,
+        this.maxX
+      );
+      movedHorizontally = Math.abs(nextX - this.sprite.x) > 0.01;
+      this.sprite.x = nextX;
+      this.shadow.x = nextX;
 
-    if (moved) {
+      if (this.afterimageTimer <= 0) {
+        this.afterimageTimer = 0.026;
+        this.afterimageStep += 1;
+        this.spawnMatrixDashTrail(this.afterimageStep);
+      }
+
+      if (this.dashTimer <= 0) {
+        this.sprite.setAngle(0);
+        this.sprite.setScale(this.baseScale, this.baseScale);
+      }
+    } else if (direction !== 0) {
+      const airControl = this.isGrounded ? 1.0 : 0.92;
+      const nextX = Phaser.Math.Clamp(
+        this.sprite.x + direction * this.speedPxPerSec * this.speedMultiplier * airControl * dtSec,
+        this.minX,
+        this.maxX
+      );
+      movedHorizontally = Math.abs(nextX - this.sprite.x) > 0.01;
+      this.sprite.x = nextX;
+      this.shadow.x = nextX;
+      this.facing = direction < 0 ? 'left' : 'right';
+      this.sprite.setFlipX(this.facing === 'left');
+    }
+
+    // 4. Vertical Jump Gravity + 3-Phase Dynamic Jump Poses + Ground Shadow Scaling
+    if (!this.isGrounded && this.dashTimer <= 0) {
+      const gravity = 1540;
+      this.velocityY += gravity * dtSec;
+      this.sprite.y += this.velocityY * dtSec;
+
+      if (this.sprite.y >= this.floorY) {
+        this.sprite.y = this.floorY;
+        this.velocityY = 0;
+        this.isGrounded = true;
+        this.squashTimer = 0.11;
+        this.sprite.setScale(this.baseScale * 1.07, this.baseScale * 0.93);
+        synthSfx.playLand();
+        this.spawnDustBurst(this.sprite.x, this.floorY, 0x8ea4b5, 6);
+      } else {
+        this.setJumpPoseByVelocity(this.velocityY);
+      }
+    }
+
+    // Smoothly return squash-and-stretch to natural base scale
+    if (this.squashTimer > 0 && this.dashTimer <= 0) {
+      this.squashTimer = Math.max(0, this.squashTimer - dtSec);
+      const t = 1 - this.squashTimer / 0.12;
+      const sx = Phaser.Math.Linear(this.sprite.scaleX, this.baseScale, Math.min(1, t * 0.45 + 0.25));
+      const sy = Phaser.Math.Linear(this.sprite.scaleY, this.baseScale, Math.min(1, t * 0.45 + 0.25));
+      this.sprite.setScale(sx, sy);
+      if (this.squashTimer <= 0) {
+        this.sprite.setScale(this.baseScale, this.baseScale);
+      }
+    }
+
+    // Grounded shadow scales & fades realistically with jump height
+    this.shadow.y = this.floorY + 2;
+    const jumpHeight = Math.max(0, this.floorY - this.sprite.y);
+    const heightRatio = Math.min(1, jumpHeight / 105);
+    this.shadow.setScale(1 - heightRatio * 0.42, 1 - heightRatio * 0.35);
+    this.shadow.setAlpha(0.56 * (1 - heightRatio * 0.48));
+
+    // 5. Animation state resolution when grounded & not dashing
+    if (this.dashTimer > 0 || !this.isGrounded) {
+      return;
+    }
+    if (movedHorizontally) {
       this.setWalk();
     } else {
       this.setIdle();
@@ -124,6 +246,7 @@ export class PlayerEntity {
   }
 
   reset(): void {
+    this.landImmediately();
     this.sprite.x = this.startX;
     this.sprite.y = this.floorY;
     this.shadow.x = this.startX;
@@ -134,6 +257,7 @@ export class PlayerEntity {
   }
 
   moveToX(targetX: number): void {
+    this.landImmediately();
     const clampedX = Phaser.Math.Clamp(targetX, this.minX, this.maxX);
     if (clampedX < this.sprite.x) {
       this.facing = 'left';
@@ -149,6 +273,10 @@ export class PlayerEntity {
 
   get x(): number {
     return this.sprite.x;
+  }
+
+  get y(): number {
+    return this.sprite.y;
   }
 
   get currentAnim(): PlayerAnimState {
@@ -183,6 +311,126 @@ export class PlayerEntity {
     if (this.animState !== 'walk') {
       this.animState = 'walk';
       this.sprite.play(this.character.walkAnimKey, true);
+    }
+  }
+
+  private setJumpPoseByVelocity(vy: number): void {
+    this.animState = 'jump';
+    this.sprite.anims.stop();
+    // Dedicated HD Jump frames: 10 = Rising Launch, 11 = Matrix Apex Hang, 12 = Landing Ready
+    const frame = vy < -150 ? 10 : vy <= 150 ? 11 : 12;
+    this.sprite.setFrame(frame);
+  }
+
+  private updateDashPose(progress: number): void {
+    this.animState = 'dash';
+    this.sprite.anims.stop();
+    // Dedicated HD Dash frames: 13 = Explosive Launch, 14 = Full Matrix Streak, 15 = Recovery Brake
+    const frame = progress < 0.22 ? 13 : progress < 0.8 ? 14 : 15;
+    this.sprite.setFrame(frame);
+    this.sprite.setAngle(0);
+    this.sprite.setScale(this.baseScale, this.baseScale);
+  }
+
+  private landImmediately(): void {
+    this.velocityY = 0;
+    this.isGrounded = true;
+    this.dashTimer = 0;
+    this.squashTimer = 0;
+    this.sprite.y = this.floorY;
+    this.sprite.setAngle(0);
+    this.sprite.setScale(this.baseScale, this.baseScale);
+    this.shadow.setScale(1, 1);
+    this.shadow.setAlpha(0.56);
+  }
+
+  private spawnDashIgnitionFx(x: number, y: number, dir: 1 | -1): void {
+    // Sleek cybernetic phase-shift shock ring at dash origin
+    const ring = this.scene.add
+      .ellipse(x - dir * 12, y, 22, 74, 0x38e58c, 0.18)
+      .setStrokeStyle(2.5, 0x7dffbe, 0.92)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(38);
+    this.scene.tweens.add({
+      targets: ring,
+      scaleX: 2.2,
+      scaleY: 1.45,
+      alpha: 0,
+      duration: 240,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ring.destroy(),
+    });
+    this.spawnDustBurst(x - dir * 16, this.sprite.y - 12, 0x38e58c, 9);
+  }
+
+  private spawnMatrixDashTrail(step: number): void {
+    const frameIdx = Number(this.sprite.frame.name) || 14;
+    const tint = step % 2 === 0 ? 0x38e58c : 0x6bffc2;
+
+    // Luminous Matrix hologram afterimage silhouette (ADD blend pops cleanly against dark museum!)
+    const ghost = this.scene.add
+      .sprite(this.sprite.x, this.sprite.y, this.character.textureKey, frameIdx)
+      .setOrigin(this.sprite.originX, this.sprite.originY)
+      .setScale(this.sprite.scaleX, this.sprite.scaleY)
+      .setFlipX(this.sprite.flipX)
+      .setTint(tint)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setAlpha(0.72)
+      .setDepth(38);
+
+    this.scene.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      x: this.sprite.x - this.dashDir * 14,
+      duration: 310,
+      ease: 'Cubic.easeOut',
+      onComplete: () => ghost.destroy(),
+    });
+
+    // 2 crisp thin cyber-kinetic speed streaks trailing cleanly behind torso & boots
+    for (let i = 0; i < 2; i += 1) {
+      const yOffset = i === 0 ? -112 - Math.random() * 24 : -48 - Math.random() * 34;
+      const streakLen = 42 + Math.random() * 34;
+      const streak = this.scene.add
+        .rectangle(
+          this.sprite.x - this.dashDir * (22 + Math.random() * 14),
+          this.sprite.y + yOffset,
+          streakLen,
+          2,
+          i === 0 ? 0xa8ffe0 : 0x38e58c,
+          0.82
+        )
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(39);
+
+      this.scene.tweens.add({
+        targets: streak,
+        alpha: 0,
+        scaleX: 0.25,
+        x: streak.x - this.dashDir * 28,
+        duration: 230,
+        ease: 'Quad.easeOut',
+        onComplete: () => streak.destroy(),
+      });
+    }
+  }
+
+  private spawnDustBurst(x: number, y: number, color: number, count: number): void {
+    for (let i = 0; i < count; i += 1) {
+      const vx = (Math.random() - 0.5) * 68;
+      const vy = -(12 + Math.random() * 28);
+      const puff = this.scene.add
+        .rectangle(x + (Math.random() - 0.5) * 18, y - 2, 4, 4, color, 0.72)
+        .setDepth(38);
+      this.scene.tweens.add({
+        targets: puff,
+        x: puff.x + vx * 0.45,
+        y: puff.y + vy * 0.45,
+        alpha: 0,
+        duration: 260,
+        ease: 'Quad.easeOut',
+        onComplete: () => puff.destroy(),
+      });
     }
   }
 }
