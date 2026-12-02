@@ -6,6 +6,10 @@ import {
   getCharacterDefinition,
   isValidCharacterId,
 } from '../../src/app/domain/data/characters.data';
+import {
+  ARENA_PROTOTYPES,
+  getPrototypesByMachine,
+} from '../../src/app/domain/entities/arena-debrief';
 import { MACHINES_DATA } from '../../src/app/domain/data/machines.data';
 import {
   computeAuditReport,
@@ -58,5 +62,15 @@ describe('Character Registry & Inclusive Profile Selection', () => {
 
     assert.equal(report.analyst.nickname, 'Ana Clara');
     assert.equal(report.analyst.characterId, 'female');
+  });
+
+  it('expõe exatamente 2 minijogos Phaser 2D por era (1 Mundial + 1 Brasil = 10 arenas)', () => {
+    assert.equal(ARENA_PROTOTYPES.length, 10);
+    for (const machine of MACHINES_DATA) {
+      const games = getPrototypesByMachine(machine.id);
+      assert.equal(games.length, 2, `Esperados 2 jogos (Mundo + Brasil) para ${machine.id}`);
+      assert.equal(games.filter((g) => g.region === 'world').length, 1);
+      assert.equal(games.filter((g) => g.region === 'brazil').length, 1);
+    }
   });
 });

@@ -93,6 +93,8 @@ test.describe('CYBER ERA — Seleção Inclusiva de Personagem (Masculino / Femi
     await expect(femaleCard).toBeVisible();
     await expect(maleCard).toContainText('Roberto');
     await expect(femaleCard).toContainText('Carla');
+    await expect(maleCard).not.toContainText('Masculino');
+    await expect(femaleCard).not.toContainText('Feminino');
     await expect(maleCard).toHaveAttribute('aria-checked', 'true');
     await expect(femaleCard).toHaveAttribute('aria-checked', 'false');
 
@@ -161,6 +163,21 @@ test.describe('CYBER ERA — Seleção Inclusiva de Personagem (Masculino / Femi
     await page.keyboard.up('KeyA');
     expect(walkingLeft.facing).toBe('left');
     expect(walkingLeft.anim).toBe('walk');
+
+    // Verify Lobby Jump (Space) + Shift Dash movement feel
+    const beforeDashX = (await getDebugState(page)).playerX;
+    await page.keyboard.down('KeyD');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(120);
+    const midJumpSnap = await getDebugState(page);
+    expect(midJumpSnap.anim).toBe('jump');
+    await page.keyboard.press('ShiftLeft');
+    await page.waitForTimeout(80);
+    await page.screenshot({ path: 'tests/e2e/screenshots/24-lobby-jump-dash.png' });
+    await page.waitForTimeout(180);
+    await page.keyboard.up('KeyD');
+    const afterDashSnap = await getDebugState(page);
+    expect(afterDashSnap.playerX).toBeGreaterThan(beforeDashX + 110);
 
     // 5. Verify Final Audit Report displays Ana Clara + Female portrait
     await page.getByTestId('hud-report-btn').click();
