@@ -23,8 +23,8 @@ export class BootScene extends Phaser.Scene {
 
     for (const character of CHARACTERS_DATA) {
       this.load.spritesheet(character.textureKey, character.sheetPath, {
-        frameWidth: 64,
-        frameHeight: 96,
+        frameWidth: 160,
+        frameHeight: 192,
       });
     }
 

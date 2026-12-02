@@ -32,7 +32,7 @@ import { AuditReportSummary } from '../../../../domain/models/machine.models';
             <div class="analyst-pill-text">
               <span>ANALISTA: <strong>{{ report.analyst.nickname }}</strong></span>
               <span class="analyst-character-label" data-testid="audit-character-name">
-                {{ analystCharacter.displayName }} · {{ analystCharacter.label }}
+                {{ analystCharacter.displayName }} · {{ analystCharacter.roleLabel }}
               </span>
             </div>
           </div>
