@@ -6,12 +6,14 @@ import {
   MachineId,
   MinigameKind,
 } from '../../domain/models/machine.models';
+import { SkillId } from '../../domain/models/skill.models';
 
 export type TelemetryEventType =
   | 'session_started'
   | 'machine_opened'
   | 'stage_attempt'
   | 'machine_stabilized'
+  | 'skill_unlocked'
   | 'audit_report_viewed'
   | 'session_restarted';
 
@@ -24,6 +26,8 @@ export interface TelemetryEvent {
   readonly characterId?: CharacterId;
   readonly machineId?: MachineId;
   readonly stageKind?: MinigameKind;
+  readonly skillId?: SkillId;
+  readonly totalUnlocked?: number;
   readonly passed?: boolean;
   readonly responseTimeMs?: number;
   readonly pointsAwarded?: number;
@@ -99,6 +103,8 @@ export class TelemetryService {
     details: {
       readonly machineId?: MachineId;
       readonly stageKind?: MinigameKind;
+      readonly skillId?: SkillId;
+      readonly totalUnlocked?: number;
       readonly passed?: boolean;
       readonly responseTimeMs?: number;
       readonly pointsAwarded?: number;

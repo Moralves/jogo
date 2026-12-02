@@ -1,10 +1,13 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
+import { synthSfx } from '../../../game/systems/synth-sfx.system';
 import { MuseumStateService } from '../../core/services/museum-state.service';
 import { AnalyticsReportModalComponent } from './components/analytics-report-modal/analytics-report-modal.component';
+import { ArenaPauseModalComponent } from './components/arena-pause-modal/arena-pause-modal.component';
 import { EraCompleteOverlayComponent } from './components/era-complete-overlay/era-complete-overlay.component';
 import { MachineTerminalModalComponent } from './components/machine-terminal-modal/machine-terminal-modal.component';
 import { MuseumHudComponent } from './components/museum-hud/museum-hud.component';
 import { PhaserStageComponent } from './components/phaser-stage/phaser-stage.component';
+import { SkillLabModalComponent } from './components/skill-lab-modal/skill-lab-modal.component';
 import { StartScreenComponent } from './components/start-screen/start-screen.component';
 
 @Component({
@@ -17,6 +20,8 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
     MachineTerminalModalComponent,
     EraCompleteOverlayComponent,
     AnalyticsReportModalComponent,
+    ArenaPauseModalComponent,
+    SkillLabModalComponent,
   ],
   template: `
     <main class="museum-viewport" data-testid="museum-viewport">
@@ -51,6 +56,9 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           [machines]="state.machines()"
           [hubStates]="state.hubSyncStates()"
           [score]="state.auditReport().totalScore"
+          [availableKnowledgePoints]="state.availableKnowledgePoints()"
+          [unlockedSkillsCount]="state.unlockedSkills().length"
+          [totalSkillsCount]="state.chronoSkills().length"
           [freeMode]="state.freeMode()"
           [lockedNotice]="state.lockedNotice()"
           [nearbyExhibit]="state.screen() === 'exploring' ? state.nearbyExhibit() : null"
@@ -59,6 +67,7 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           (selectMachine)="state.focusMachineInFreeMode($event)"
           (restart)="state.restartExperience()"
           (toggleFreeMode)="state.toggleFreeMode()"
+          (openSkillLab)="state.openSkillLab()"
           (openReport)="state.openCompletionSummary()"
           (openApiReport)="state.openApiReportMenu()"
           (openProfile)="state.returnToStart()"
@@ -71,6 +80,14 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           <button
             type="button"
             class="arena-action-btn"
+            (click)="toggleArenaAudio()"
+            data-testid="arena-audio-btn"
+          >
+            {{ audioMuted() ? 'Som: Mudo' : 'Som: ON' }}
+          </button>
+          <button
+            type="button"
+            class="arena-action-btn"
             (click)="state.restartActiveArena()"
             data-testid="arena-restart-btn"
           >
@@ -78,13 +95,24 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           </button>
           <button
             type="button"
-            class="arena-action-btn"
-            (click)="state.abortArena()"
-            data-testid="arena-exit-btn"
+            class="arena-action-btn pause-btn"
+            (click)="state.toggleArenaPause()"
+            data-testid="arena-pause-btn"
           >
-            ESC · Opções
+            P · Pausar
           </button>
         </div>
+
+        @if (state.arenaPaused()) {
+          <app-arena-pause-modal
+            [mission]="state.activeArenaDefinition()"
+            [audioMuted]="audioMuted()"
+            (resume)="state.resumeArena()"
+            (restart)="state.restartActiveArena()"
+            (toggleAudio)="toggleArenaAudio()"
+            (confirmExitToHub)="state.confirmExitArenaToHub()"
+          />
+        }
       }
 
       @if (state.screen() === 'inspecting' && state.activeMachine(); as machine) {
@@ -92,15 +120,12 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           <app-machine-terminal-modal
             [machine]="machine"
             [progress]="progress"
-            [stage]="state.activeStage()"
             [selectedPrototypeId]="state.activePrototypeId()"
             [testedPrototypes]="state.testedPrototypes()"
             [feedback]="state.activeFeedback()"
             [freeMode]="state.freeMode()"
-            (stageChange)="state.setStage($event)"
             (selectPrototype)="state.selectPrototype($event)"
             (launchArena)="state.launchArena($event)"
-            (evaluated)="state.recordStageEvaluation($event.machineId, $event.kind, $event.result)"
             (replayFeedback)="state.replayAfterFeedback()"
             (continueFeedback)="state.continueAfterFeedback()"
             (close)="state.closeExhibit()"
@@ -120,6 +145,23 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
 
       @if (state.apiReportOpen()) {
         <app-analytics-report-modal (close)="state.closeApiReportMenu()" />
+      }
+
+      @if (state.skillLabOpen()) {
+        <app-skill-lab-modal
+          [analyst]="state.analyst()"
+          [character]="state.selectedCharacter()"
+          [skills]="state.chronoSkills()"
+          [unlockedSkillIds]="state.unlockedSkills()"
+          [modifiers]="state.skillModifiers()"
+          [rank]="state.travelerRank()"
+          [availablePoints]="state.availableKnowledgePoints()"
+          [earnedScore]="state.auditReport().totalScore"
+          [spentPoints]="state.spentSkillPoints()"
+          [freeMode]="state.freeMode()"
+          (purchase)="state.purchaseSkill($event)"
+          (close)="state.closeSkillLab()"
+        />
       }
     </main>
   `,
@@ -169,16 +211,51 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
         border-color: var(--ce-phosphor);
         color: var(--ce-phosphor);
       }
+
+      .arena-action-btn.pause-btn {
+        border-color: rgba(232, 168, 73, 0.72);
+        color: var(--ce-amber);
+      }
+
+      .arena-action-btn.pause-btn:hover {
+        background: rgba(232, 168, 73, 0.14);
+        border-color: var(--ce-amber);
+        color: #fff2d6;
+      }
     `,
   ],
 })
 export class MuseumShellComponent {
   readonly state = inject(MuseumStateService);
   readonly isFullscreen = signal<boolean>(false);
+  readonly audioMuted = signal<boolean>(synthSfx.isMuted());
+
+  toggleArenaAudio(): void {
+    this.audioMuted.set(synthSfx.toggleMuted());
+  }
 
   @HostListener('window:keydown', ['$event'])
   handleKeydown(event: KeyboardEvent): void {
+    const current = this.state.screen();
+
+    // Global P key shortcut to pause/resume inside any 2D Arena
+    if (
+      (event.key === 'p' || event.key === 'P') &&
+      current === 'playing-arena' &&
+      !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
+    ) {
+      event.preventDefault();
+      this.state.toggleArenaPause();
+      return;
+    }
+
     if (event.key !== 'Escape') {
+      return;
+    }
+
+    if (this.state.skillLabOpen()) {
+      event.preventDefault();
+      this.state.closeSkillLab();
       return;
     }
 
@@ -188,10 +265,9 @@ export class MuseumShellComponent {
       return;
     }
 
-    const current = this.state.screen();
     if (current === 'playing-arena') {
       event.preventDefault();
-      this.state.abortArena();
+      this.state.toggleArenaPause();
     } else if (current === 'inspecting') {
       event.preventDefault();
       if (this.state.activeFeedback()) {

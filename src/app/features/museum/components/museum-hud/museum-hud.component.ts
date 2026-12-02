@@ -78,6 +78,17 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
 
         <button
           type="button"
+          class="hud-btn skills-btn"
+          [class.has-points]="availableKnowledgePoints >= 100"
+          (click)="openSkillLab.emit()"
+          title="Abrir Laboratório do Viajante Temporal (Habilidades de Conhecimento)"
+          data-testid="hud-skills-btn"
+        >
+          Habilidades ({{ unlockedSkillsCount }}/{{ totalSkillsCount }}) · {{ availableKnowledgePoints }} PTS
+        </button>
+
+        <button
+          type="button"
           class="hud-btn"
           [class.active]="freeMode"
           (click)="toggleFreeMode.emit()"
@@ -138,6 +149,8 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
     <footer class="hud-bottom">
       <div class="controls-hint">
         <span><kbd>A</kbd><kbd>D</kbd> ou <kbd>←</kbd><kbd>→</kbd> Mover</span>
+        <span><kbd>Espaço</kbd> Pular</span>
+        <span><kbd>Shift</kbd> Dash</span>
         <span><kbd>E</kbd> Acessar Máquina</span>
         <span><kbd>ESC</kbd> Menu</span>
       </div>
@@ -165,14 +178,14 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
     `
       .hud-top {
         position: absolute;
-        top: 16px;
-        left: 20px;
-        right: 20px;
+        top: 14px;
+        left: 16px;
+        right: 16px;
         z-index: 15;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 12px;
+        gap: 8px;
         pointer-events: none;
       }
 
@@ -181,11 +194,11 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         pointer-events: auto;
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 6px;
       }
 
       .era-identity {
-        padding: 7px 14px 7px 9px;
+        padding: 5px 10px 5px 7px;
         background: rgba(12, 18, 24, 0.88);
         border: 1px solid var(--ce-border);
         backdrop-filter: blur(6px);
@@ -261,31 +274,35 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       }
 
       .era-title {
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 700;
         color: var(--ce-text-primary);
+        white-space: nowrap;
       }
 
       .era-period {
         font-family: var(--ce-font-mono);
-        font-size: 11px;
+        font-size: 10.5px;
         color: var(--ce-amber);
+        white-space: nowrap;
       }
 
       .progress-box {
-        padding: 7px 12px;
+        padding: 6px 9px;
         background: rgba(12, 18, 24, 0.88);
         border: 1px solid var(--ce-border);
         backdrop-filter: blur(6px);
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
+        white-space: nowrap;
       }
 
       .progress-meta {
         display: flex;
         align-items: baseline;
-        gap: 6px;
+        gap: 5px;
+        white-space: nowrap;
       }
 
       .progress-label {
@@ -349,17 +366,34 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       }
 
       .hud-btn {
-        padding: 8px 12px;
+        padding: 7px 9px;
         background: rgba(12, 18, 24, 0.88);
         border: 1px solid var(--ce-border);
         color: var(--ce-text-primary);
-        font-size: 12px;
+        font-size: 11px;
         font-weight: 600;
+        white-space: nowrap;
         backdrop-filter: blur(6px);
       }
 
       .hud-btn:hover,
       .hud-btn.active {
+        border-color: var(--ce-phosphor);
+        color: var(--ce-phosphor);
+      }
+
+      .hud-btn.skills-btn {
+        border-color: rgba(232, 168, 73, 0.55);
+        color: var(--ce-amber);
+      }
+
+      .hud-btn.skills-btn.has-points {
+        border-color: var(--ce-amber);
+        background: rgba(34, 26, 12, 0.92);
+        box-shadow: 0 0 12px rgba(232, 168, 73, 0.22);
+      }
+
+      .hud-btn.skills-btn:hover {
         border-color: var(--ce-phosphor);
         color: var(--ce-phosphor);
       }
@@ -451,6 +485,9 @@ export class MuseumHudComponent {
   @Input() machines: readonly MachineDefinition[] = [];
   @Input() hubStates: readonly MachineHubSyncState[] = [];
   @Input() score = 0;
+  @Input() availableKnowledgePoints = 0;
+  @Input() unlockedSkillsCount = 0;
+  @Input() totalSkillsCount = 5;
   @Input() freeMode = false;
   @Input() lockedNotice: string | null = null;
   @Input() nearbyExhibit: ExhibitDefinition | null = null;
@@ -460,6 +497,7 @@ export class MuseumHudComponent {
   @Output() readonly selectMachine = new EventEmitter<MachineId>();
   @Output() readonly restart = new EventEmitter<void>();
   @Output() readonly toggleFreeMode = new EventEmitter<void>();
+  @Output() readonly openSkillLab = new EventEmitter<void>();
   @Output() readonly openReport = new EventEmitter<void>();
   @Output() readonly openApiReport = new EventEmitter<void>();
   @Output() readonly openProfile = new EventEmitter<void>();
