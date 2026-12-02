@@ -8,25 +8,23 @@ import { MachineSuiteRegistry } from './machines-suites';
 
 export type ArenaPrototypeId =
   | 'm1-rotors'
-  | 'm1-otp'
-  | 'm1-telegraph'
+  | 'br1-itamaraty-morse'
   | 'm2-memory-io'
-  | 'm2-multics-rings'
-  | 'm2-punchcard'
-  | 'm3-worm-io'
-  | 'm3-brain-hunt'
+  | 'br2-serpro-conveyor'
   | 'm3-reaper-maze'
+  | 'br3-rnp-backbone'
   | 'm4-packet-defender'
-  | 'm4-firewall-portals'
-  | 'm4-port-invaders'
+  | 'br4-certbr-banker'
   | 'm5-ransomware-io'
-  | 'm5-zerotrust-pulse'
-  | 'm5-snake-trace';
+  | 'br5-pix-lgpd-med';
+
+export type ArenaRegion = 'world' | 'brazil';
 
 export interface ArenaPrototypeDefinition {
   readonly id: ArenaPrototypeId;
   readonly machineId: MachineId;
-  readonly slotKind: 'attack' | 'defense';
+  readonly region: ArenaRegion;
+  readonly slotKind: 'attack' | 'defense' | 'brazil';
   readonly recommended: boolean;
   readonly optionLabel: string;
   readonly genreTag: string;
@@ -44,24 +42,32 @@ export interface ArenaPrototypeDefinition {
 
 const REGISTRY = new MachineSuiteRegistry();
 
+/**
+ * Curated portfolio catalog: 2 deeply polished Phaser 2D arcade games per era
+ * (1 Global Historical Mission + 1 Stylized Brazilian Mission = 10 playable arenas).
+ */
 export const ARENA_PROTOTYPES: readonly ArenaPrototypeDefinition[] = [
   // ======================== MÁQUINA 01 (< 1950) ========================
   {
     id: 'm1-rotors',
     machineId: 'machine-1',
+    region: 'world',
     slotKind: 'attack',
     recommended: true,
-    optionLabel: 'Opção 1 · Principal',
-    genreTag: 'Estilo Rhythm / Timing Arcade',
-    title: 'Corrida dos Rotores (Enigma)',
-    shortPitch: 'Alinhe 3 rotores eletromecânicos na frequência da letra "E" antes da interceptação.',
+    optionLabel: 'ETAPA 1 · MISSÃO MUNDIAL',
+    genreTag: 'Rhythm Dial / Lockpick Arcade',
+    title: 'Enigma Lockpick — Criptoanálise dos 3 Rotores',
+    shortPitch:
+      'Calibre 3 engrenagens eletromecânicas na frequência da letra "E" com acertos PERFECT antes da interceptação.',
     historicalMoment:
       'Antes dos computadores modernos, cifras mecânicas como a Enigma (1930–1945) protegiam ordens militares. Em Bletchley Park, matemáticos liderados por Marian Rejewski e Alan Turing descobriram que padrões estatísticos de frequência permitiam quebrar os rotores.',
     whyItFitsEra:
-      'A mecânica de ritmo e precisão recria a tensão de sintonizar engrenagens eletromecânicas sob pressão de tempo até revelar o texto claro "REDE SEGURA ENIGMA".',
-    howToWin: 'Corra até cada um dos 3 rotores no piso da galeria e aperte ESPAÇO quando a agulha passar pela faixa verde ("E").',
-    howToFail: 'Errar o tempo acelera a barra inimiga; se o sinal interceptador chegar a 100% ou o tempo acabar antes dos 3 rotores travarem, você perde.',
-    controls: 'A / D ou ← / → para correr entre rotores · ESPAÇO / E para travar rotor',
+      'Dials rotativos mecânicos com inversão de sentido recriam a tensão real de sintonizar engrenagens eletromecânicas sob pressão de tempo até decifrar "REDE SEGURA ENIGMA".',
+    howToWin:
+      'Corra até cada um dos 3 rotores no piso da galeria e aperte ESPAÇO quando o ponteiro cruzar o arco verde ("E") 2 vezes por rotor. Acertos PERFECT (faixa âmbar) reduzem a interceptação!',
+    howToFail:
+      'Errar a frequência acelera o sinal inimigo; se a barra vermelha chegar a 100% ou o tempo acabar antes das 6 calibrações, a interceptação vence.',
+    controls: 'A / D ou ← / → para correr entre rotores · ESPAÇO / E para travar engrenagem',
     historicalContextPass:
       'O trabalho matemático de Marian Rejewski e Alan Turing (Bletchley Park) provou que cifras baseadas apenas no segredo do mecanismo, sem entropia suficiente, são quebráveis.',
     historicalContextFail:
@@ -69,47 +75,29 @@ export const ARENA_PROTOTYPES: readonly ArenaPrototypeDefinition[] = [
     reference: REGISTRY.machine1.attack.getMetadata().reference,
   },
   {
-    id: 'm1-otp',
+    id: 'br1-itamaraty-morse',
     machineId: 'machine-1',
-    slotKind: 'defense',
-    recommended: false,
-    optionLabel: 'Opção 2 · Alternativa',
-    genreTag: 'Estilo Catcher / Dodge Arcade',
-    title: 'Escudo One-Time Pad (Shannon)',
-    shortPitch: 'Colete chaves aleatórias únicas (verdes) e destrua chaves reutilizadas (vermelhas).',
+    region: 'brazil',
+    slotKind: 'brazil',
+    recommended: true,
+    optionLabel: 'ETAPA 2 · MISSÃO BRASIL',
+    genreTag: 'Stealth Dash · Morse Phase-Shift',
+    title: 'Despacho do Itamaraty — Cabo Submarino & FEB',
+    shortPitch:
+      'Cruze o Atlântico levando 3 despachos cifrados do Rio até a FEB usando Dash em Código Morse contra grampos!',
     historicalMoment:
-      'Em 1949, Claude Shannon publicou a demonstração matemática do sigilo perfeito: o One-Time Pad (XOR bit a bit) só é inquebrável se a chave for verdadeiramente aleatória, do tamanho da mensagem e nunca reutilizada.',
+      'Desde o cabo submarino telegráfico de 1874 até a atuação da Força Expedicionária Brasileira (FEB) na 2ª Guerra Mundial, o Itamaraty utilizava livros de códigos diplomáticos e cifragem em rádio para proteger comunicações estratégicas brasileiras.',
     whyItFitsEra:
-      'Um arcade ágil de captura e descarte ensina de forma intuitiva a diferença vital entre uma chave única segura (verde) e o perigo fatal da reutilização de chaves (vermelha).',
-    howToWin: 'Mova seu personagem no piso do museu para coletar 8 chaves OTP verdes e use ESPAÇO para destruir chaves vermelhas próximas.',
-    howToFail: 'Encostar em 3 chaves vermelhas reutilizadas (ou estourar o tempo) causa vazamento por ataque de dois tempos.',
-    controls: 'A / D ou ← / → para mover · ESPAÇO para descartar chaves reutilizadas',
+      'A travessia tática pelo mapa telegráfico Brasil ↔ Europa com Dash em Código Morse traduz o desafio real de proteger canais físicos compartilhados contra escutas e interceptações.',
+    howToWin:
+      'Atravesse os 4 cabos submarinos até a estação verde no topo 3 vezes. Aperte ESPAÇO para ativar Dash Cifrado em Morse (0,58s de invulnerabilidade — atravessar feixes vermelhos gera combo!).',
+    howToFail:
+      'Ser interceptado 3 vezes pelos feixes de escuta vermelhos (sem cifra Morse ativa) ou esgotar o cronômetro.',
+    controls: 'WASD ou Setas para navegar pelo cabo · ESPAÇO para Dash Cifrado em Morse',
     historicalContextPass:
-      'Claude Shannon (1949) provou o teorema do sigilo perfeito: chave aleatória, única e do tamanho da mensagem impede qualquer inferência estatística.',
+      'A proteção de despachos diplomáticos do Itamaraty e as comunicações cifradas da FEB consolidaram as bases da segurança das comunicações estratégicas no Brasil.',
     historicalContextFail:
-      'A reutilização de cadernos de chaves únicas comprometeu comunicações diplomáticas inteiras na 2ª Guerra e na Guerra Fria (Projeto Venona).',
-    reference: REGISTRY.machine1.defense.getMetadata().reference,
-  },
-  {
-    id: 'm1-telegraph',
-    machineId: 'machine-1',
-    slotKind: 'attack',
-    recommended: false,
-    optionLabel: 'Opção 3 · Alternativa',
-    genreTag: 'Estilo Frogger / Stealth Cross',
-    title: 'Travessia do Cabo Submarino',
-    shortPitch: 'Atravesse 4 faixas de grampos telegráficos entregando 3 despachos cifrados sem ser interceptado.',
-    historicalMoment:
-      'Desde o cabo submarino de 1874 e durante a 2ª Guerra (FEB e Itamaraty), mensagens telegráficas atravessavam linhas vulneráveis a escutas físicas e interceptação por rádio.',
-    whyItFitsEra:
-      'Inspirado no clássico Frogger, você conduz fisicamente o mensageiro diplomático pelas faixas de transmissão evitando varreduras de escuta e ativando camuflagem cifrada.',
-    howToWin: 'Atravesse da base até a zona verde no topo 3 vezes para entregar os 3 despachos diplomáticos. ESPAÇO ativa camuflagem cifrada breve (1,5s).',
-    howToFail: 'Ser atingido 3 vezes pelas varreduras de interceptação vermelhas (sem estar cifrado) ou deixar o tempo acabar.',
-    controls: 'WASD ou Setas para atravessar · ESPAÇO para ativar Camuflagem Cifrada (1,5s)',
-    historicalContextPass:
-      'Livros de códigos diplomáticos do Itamaraty e cifragem de rádio da FEB protegiam despachos estratégicos mesmo quando o canal físico era monitorado.',
-    historicalContextFail:
-      'Canais telegráficos e de rádio são meios compartilhados: qualquer transmissão em texto claro pode ser interceptada ao longo do trajeto.',
+      'Canais telegráficos e cabos submarinos sem cifragem confiável expõem mensagens diplomáticas e militares a interceptações ao longo do trajeto.',
     reference: REGISTRY.machine1.brazilBonus.getMetadata().reference,
   },
 
@@ -117,277 +105,235 @@ export const ARENA_PROTOTYPES: readonly ArenaPrototypeDefinition[] = [
   {
     id: 'm2-memory-io',
     machineId: 'machine-2',
+    region: 'world',
     slotKind: 'attack',
     recommended: true,
-    optionLabel: 'Opção 1 · Principal',
-    genreTag: 'Estilo Paper.io / Territory .io',
-    title: 'MEMORY.IO — Disputa de Memória RAM',
-    shortPitch: 'Compita contra 2 bots pelo espaço da RAM compartilhada e proteja PASSWD.SYS!',
+    optionLabel: 'ETAPA 1 · MISSÃO MUNDIAL',
+    genreTag: 'Paper.io · Laços & Corte de Trilha',
+    title: 'MEMORY.IO — Guerra de Memória RAM (CTSS)',
+    shortPitch:
+      'Feche laços para dominar 50% da RAM! Para eliminar um bot, cruze o traçado dele e volte à sua base antes dele!',
     historicalMoment:
       'Em 1962, no mainframe multiusuário CTSS do MIT, vários usuários dividiam a mesma memória pela primeira vez. Uma falha de isolamento no editor ED misturou a mensagem do dia com o arquivo de senhas (PASSWD), gerando o primeiro grande vazamento de senhas da computação.',
     whyItFitsEra:
-      'Inspirado nos jogos .io de dominação de território (Paper.io), você literalmente disputa espaço na RAM contra processos bots invasores, sentindo na prática a importância do bounds checking.',
-    howToWin: 'Caminhe pelos blocos para conquistar 58% da RAM (verde) ou termine o tempo com mais memória que os bots. Use ESPAÇO (Pulso Bounds-Check) para limpar 3×3 e repelir bots.',
-    howToFail: 'Os bots dominarem 66% da RAM, tocarem o cofre central PASSWD.SYS 3 vezes ou terminarem com mais memória que você.',
-    controls: 'WASD ou Setas para dominar blocos · ESPAÇO para Pulso Bounds-Check (3×3)',
+      'Inspirado em Paper.io com corrida tática de retorno à base, você traça fronteiras de memória, marca traçados invasores e corre para fechar no seu território antes do bot!',
+    howToWin:
+      '1) Saia da área verde para desenhar sua trilha ciano e volte ao verde para FECHAR O LAÇO e capturar todo o miolo. 2) Para ELIMINAR um bot, passe pelo traçado aberto dele e entre de volta no seu território verde ANTES que ele chegue à base dele! 3) Alcance 50% da RAM (ou termine com maioria).',
+    howToFail:
+      'Se um bot cruzar sua trilha aberta e chegar à base dele antes de você voltar ao verde 3 vezes (perdendo seus 3 Escudos), ou se os bots terminarem o tempo com mais RAM.',
+    controls: 'WASD / Setas: Traçar e Fechar Laços · ESPAÇO: Pulso Bounds-Check (ancora 3×3 e atordoa bots)',
     historicalContextPass:
-      'O incidente do CTSS (1962) inaugurou o estudo formal de isolamento de processos e verificação de limites (bounds checking) em sistemas operacionais multiusuário.',
+      'O incidente do CTSS (1962) e os Protection Rings do Multics inauguraram o isolamento formal de processos e a verificação de limites (bounds checking) em sistemas operacionais.',
     historicalContextFail:
       'Sem bounds checking e isolamento entre processos, um programa defeituoso ou malicioso invade blocos vizinhos e expõe credenciais armazenadas na RAM.',
     reference: REGISTRY.machine2.attack.getMetadata().reference,
   },
   {
-    id: 'm2-multics-rings',
+    id: 'br2-serpro-conveyor',
     machineId: 'machine-2',
-    slotKind: 'defense',
-    recommended: false,
-    optionLabel: 'Opção 2 · Alternativa',
-    genreTag: 'Estilo Orbital Core Defense',
-    title: 'Guardião dos Anéis Multics',
-    shortPitch: 'Defenda o Núcleo Ring 0 contra processos de Ring 3 e colete 6 selos ACL verdes.',
+    region: 'brazil',
+    slotKind: 'brazil',
+    recommended: true,
+    optionLabel: 'ETAPA 2 · MISSÃO BRASIL',
+    genreTag: 'Arkanoid Cibernético · Smash & Multi-Pulso',
+    title: 'CPD SERPRO (1964) — Ricochet de Cartões Perfurados',
+    shortPitch:
+      'Rebata o Pulso de Auditoria nos 15 cartões perfurados adulterados do CPD em Brasília, ative Smash Perfurante e colete Multi-Pulso!',
     historicalMoment:
-      'Entre 1965 e 1969, o projeto Multics (MIT, GE e Bell Labs) criou os Protection Rings concêntricos em hardware (Ring 0 = Núcleo até Ring 3 = Usuário) e as ACLs de menor privilégio.',
+      'Fundado em 1º de dezembro de 1964, o SERPRO (Serviço Federal de Processamento de Dados) modernizou a administração pública brasileira com grandes CPDs de mainframes IBM e rolos de fitas magnéticas, exigindo rigorosa custódia física e auditoria de lotes em cartões perfurados.',
     whyItFitsEra:
-      'Uma arena circular com os 4 anéis desenhados no chão transforma a arquitetura de privilégios do Multics em ação imediata de defesa do núcleo.',
-    howToWin: 'Patrulhe ao redor do Ring 0, aperte ESPAÇO perto dos bots vermelhos (USER_R3) para bloqueá-los e encoste em 6 selos ACL verdes.',
-    howToFail: 'Deixar 3 invasores atingirem o círculo central RING 0 ou estourar o cronômetro.',
-    controls: 'WASD ou Setas para patrulhar · ESPAÇO para Pulso ACL',
+      'Um Arkanoid cibernético ambientado no CPD de Brasília (1964) com rolos giratórios de fita magnética, matriz de cartões perfurados de 80 colunas e selos fiscais blindados traduz a limpeza de jobs corrompidos com mecânica única e viciante.',
+    howToWin:
+      'Mova o Defletor Magnético (A/D ou ←/→) para rebater o Pulso de Auditoria e purgar todos os 15 cartões adulterados (a fileira dourada exige 2 impactos). Aperte ESPAÇO no contato para SMASH PERFURANTE (atravessa 2 cartões!) e pegue cápsulas de MULTI-PULSO!',
+    howToFail:
+      'Deixar todos os pulsos caírem abaixo do defletor até esgotar as Fitas de Backup ou estourar o cronômetro antes de purgar os 15 cartões.',
+    controls: 'A / D ou ← / → para mover Defletor Magnético · ESPAÇO para Smash Perfurante',
     historicalContextPass:
-      'Os Protection Rings e princípios de Saltzer & Schroeder (1975) continuam sendo a fundação de segurança de CPUs x86/ARM e sistemas operacionais modernos.',
+      'A criação do SERPRO (1964) inaugurou a governança, custódia de fitas magnéticas e auditoria tecnológica de dados públicos em larga escala no Brasil.',
     historicalContextFail:
-      'Sem separação rigorosa entre Ring 3 (usuário) e Ring 0 (kernel), qualquer processo comum consegue escalar privilégios e assumir o mainframe.',
-    reference: REGISTRY.machine2.defense.getMetadata().reference,
-  },
-  {
-    id: 'm2-punchcard',
-    machineId: 'machine-2',
-    slotKind: 'defense',
-    recommended: false,
-    optionLabel: 'Opção 3 · Alternativa',
-    genreTag: 'Estilo Breakout / Arkanoid',
-    title: 'Auditoria de Cartões Perfurados',
-    shortPitch: 'Rebata o pulso de auditoria com seu personagem para eliminar blocos de jobs corrompidos no mainframe.',
-    historicalMoment:
-      'Nos anos 1960 (incluindo o recém-criado SERPRO em 1964), o processamento em lote (batch) dependia de cartões perfurados e fitas magnéticas que exigiam validação rigorosa contra jobs adulterados.',
-    whyItFitsEra:
-      'Inspirado em Breakout/Arkanoid, cada fileira de blocos representa cartões perfurados em fila no mainframe; você rebate o feixe verificador para limpar os lotes corrompidos.',
-    howToWin: 'Mova seu personagem horizontalmente para rebater o pulso luminoso e destruir todos os blocos corrompidos no topo (ESPAÇO dá impulso extra no saque).',
-    howToFail: 'Deixar o pulso escapar 3 vezes abaixo da linha do terminal ou estourar o tempo.',
-    controls: 'A / D ou ← / → para mover o defletor · ESPAÇO para lançar / acelerar pulso',
-    historicalContextPass:
-      'A verificação de integridade em lotes de cartões e fitas magnéticas nos primeiros CPDs consolidou práticas de auditoria e custódia de dados governamentais.',
-    historicalContextFail:
-      'Sem validação rigorosa de entrada em sistemas batch, cartões adulterados podiam corromper registros fiscais e financeiros inteiros.',
+      'Em sistemas batch de cartões perfurados e fitas magnéticas, a ausência de auditoria rigorosa permitia que lotes adulterados comprometessem bases fiscais inteiras.',
     reference: REGISTRY.machine2.brazilBonus.getMetadata().reference,
   },
 
   // ======================== MÁQUINA 03 (1970–1990) ========================
   {
-    id: 'm3-worm-io',
-    machineId: 'machine-3',
-    slotKind: 'attack',
-    recommended: true,
-    optionLabel: 'Opção 1 · Principal',
-    genreTag: 'Estilo Network Rush / Pandemic',
-    title: 'WORM.IO — Surto na ARPANET (1988)',
-    shortPitch: 'Corra pelos 8 nós da ARPANET aplicando patches antes que o Morris Worm derrube a rede.',
-    historicalMoment:
-      'Em 2 de novembro de 1988, o Morris Worm explorou falhas em sendmail, fingerd e rsh, infectando ~6.000 computadores (~10% de toda a internet) e levando a DARPA a fundar o primeiro CERT/CC mundial.',
-    whyItFitsEra:
-      'O mapa vivo dos 8 nós universitários (MIT, Cornell, UCLA, Berkeley, CMU) transmite a corrida real contra a replicação exponencial de um worm em rede.',
-    howToWin: 'Corra até os servidores infectados/expostos e aperte ESPAÇO para aplicar patch e blindar 6 nós (ou erradicar todas as infecções ativas).',
-    howToFail: 'O Morris Worm infectar 7 ou mais nós simultaneamente ou o tempo acabar antes da contenção.',
-    controls: 'WASD ou Setas pela ARPANET · ESPAÇO / E para purgar e blindar nó',
-    historicalContextPass:
-      'O incidente do Morris Worm (1988) inaugurou a resposta coordenada a incidentes com a criação do CERT/CC na Carnegie Mellon University.',
-    historicalContextFail:
-      'Serviços de rede sem correção permitem que um único worm autorreplicante derrube backbones inteiros em minutos.',
-    reference: REGISTRY.machine3.attack.getMetadata().reference,
-  },
-  {
     id: 'm3-reaper-maze',
     machineId: 'machine-3',
+    region: 'world',
     slotKind: 'defense',
-    recommended: false,
-    optionLabel: 'Opção 2 · Alternativa',
-    genreTag: 'Estilo Pac-Man Cibernético',
+    recommended: true,
+    optionLabel: 'ETAPA 1 · MISSÃO MUNDIAL',
+    genreTag: 'Pac-Man Cibernético Arcade',
     title: 'Labirinto Creeper & Reaper (1971)',
-    shortPitch: 'Colete pacotes de integridade no labirinto, pegue o módulo Reaper e cace os bots Creeper!',
+    shortPitch:
+      'Percorra o labirinto da ARPANET coletando dados, pegue o módulo Reaper (1º antivírus) e cace os bots Creeper!',
     historicalMoment:
-      'Em 1971, o programa experimental Creeper saltava entre nós da ARPANET exibindo "I\'m the creeper, catch me if you can!". Em resposta, Ray Tomlinson criou o Reaper (1972) — o primeiro antivírus da história.',
+      'Em 1971, o programa autorreplicante Creeper saltava entre nós da ARPANET exibindo "I\'m the creeper, catch me if you can!". Em resposta, Ray Tomlinson criou o Reaper (1972) — o primeiro antivírus da história.',
     whyItFitsEra:
-      'A estética e mecânica de Pac-Man nasceram exatamente nessa era (anos 70/80) e traduzem perfeitamente a perseguição entre o vírus Creeper e o caçador Reaper.',
-    howToWin: 'Colete todos os 12 nós de dados no labirinto (ou purgue os 2 Creepers após pegar um Power-Up REAPER verde e apertar ESPAÇO / encostar neles!).',
-    howToFail: 'Encostar em um bot Creeper vermelho enquanto não estiver no modo REAPER 3 vezes, ou esgotar o tempo.',
-    controls: 'WASD ou Setas pelo labirinto · Pegue orbes REAPER verdes para caçar os bots!',
+      'A estética e mecânica de Pac-Man nasceram exatamente nessa era e traduzem com clareza imediata a perseguição entre o primeiro worm em rede (Creeper) e o primeiro programa caçador (Reaper).',
+    howToWin:
+      'Colete os 12 pacotes âmbar de integridade no labirinto OU pegue um Orbe REAPER verde pulsante para ativar o Modo Caçador (6,5s) e purgar os 2 bots Creeper!',
+    howToFail:
+      'Encostar em um bot Creeper vermelho fora do Modo Reaper 3 vezes, ou esgotar o tempo.',
+    controls: 'WASD ou Setas pelo labirinto · Orbes REAPER verdes ativam Modo Caçador!',
     historicalContextPass:
-      'Creeper (1971) e Reaper (1972) inauguraram o conceito de software autorreplicante em rede e de programas dedicados à detecção e remoção de ameaças.',
+      'Creeper (1971) e Reaper (1972) inauguraram o ciclo histórico entre softwares autorreplicantes em rede e agentes dedicados de detecção e remoção de ameaças.',
     historicalContextFail:
-      'Sem um agente de remoção ativo como o Reaper, processos autorreplicantes continuam consumindo recursos entre servidores interconectados.',
+      'Sem um agente ativo de remoção como o Reaper, processos autorreplicantes consomem recursos e se espalham por nós interconectados.',
     reference: REGISTRY.machine3.defense.getMetadata().reference,
   },
   {
-    id: 'm3-brain-hunt',
+    id: 'br3-rnp-backbone',
     machineId: 'machine-3',
-    slotKind: 'defense',
-    recommended: false,
-    optionLabel: 'Opção 3 · Alternativa',
-    genreTag: 'Estilo Grid Purge / Hex Scanner',
-    title: 'Caça ao Vírus Brain (Setor 0 / 512B)',
-    shortPitch: 'Corra pelo grid hexadecimal do disquete 5¼" e purgue 8 blocos infectados "(c) Brain".',
+    region: 'brazil',
+    slotKind: 'brazil',
+    recommended: true,
+    optionLabel: 'ETAPA 2 · MISSÃO BRASIL',
+    genreTag: 'Chain-Dash · Mapa RNP Brasil',
+    title: 'Backbone RNP (1989) — Quarentena de Disquetes',
+    shortPitch:
+      'Salte em Chain-Dash pelos polos universitários da RNP (USP, UFRJ, UnB, UFMG, UFPE, UFRGS) purgando vírus de disquete!',
     historicalMoment:
-      'Em 1986, o Vírus Brain se tornou o primeiro vírus amplamente disseminado em PCs, infectando o Setor de Boot (512 bytes) de disquetes 5¼" com a assinatura "(c) Brain".',
+      'Durante a Reserva de Mercado dos anos 1980, disquetes 5¼" compartilhados em laboratórios universitários espalharam vírus como Stoned, Brain e Ping-Pong pelo Brasil — no mesmo momento em que o CNPq lançava a RNP (1989), embrião da internet brasileira.',
     whyItFitsEra:
-      'Você caminha diretamente sobre os offsets hexadecimais do Setor 0 limpando blocos corrompidos antes que o disquete fique inutilizável.',
-    howToWin: 'Pise nos blocos vermelhos "(c) Brain" e aperte ESPAÇO para restaurar 8 setores limpos.',
-    howToFail: 'Deixar 10 de 12 setores ficarem corrompidos ao mesmo tempo ou estourar o tempo.',
-    controls: 'WASD ou Setas no grid Hex · ESPAÇO para limpar bloco infectado',
+      'Percorrer o mapa estilizado do Brasil conectando os polos pioneiros da RNP com Chain-Dash de desmagnetização une os dois grandes marcos nacionais da década: vírus de disquete e nascimento da rede acadêmica.',
+    howToWin:
+      'Mova-se até os polos universitários infectados (vermelhos) e aperte ESPAÇO para desmagnetizar 8 surtos. Encadear limpezas em menos de 2,6s recarrega o Dash na hora (CHAIN RNP)!',
+    howToFail:
+      'Deixar 5 dos 6 polos universitários infectados ao mesmo tempo ou esgotar o cronômetro.',
+    controls: 'WASD ou Setas pelo mapa RNP · ESPAÇO para Dash Desmagnetizador em cadeia',
     historicalContextPass:
-      'A detecção por assinaturas hexadecimais no setor de boot contra vírus de disquete (Brain, Stoned, Ping-Pong) deu origem aos antivírus comerciais.',
+      'A RNP (1989) conectou as universidades brasileiras à internet global e estimulou a formação das primeiras comunidades acadêmicas de segurança no país.',
     historicalContextFail:
-      'Vírus de setor de boot assumem o controle antes mesmo do sistema operacional carregar, propagando-se a cada disquete inserido.',
-    reference: REGISTRY.machine3.defense.getMetadata().reference,
+      'O compartilhamento de disquetes sem varredura e políticas de quarentena propagava vírus de boot rapidamente entre laboratórios universitários.',
+    reference: REGISTRY.machine3.brazilBonus.getMetadata().reference,
   },
 
   // ======================== MÁQUINA 04 (1990–2010) ========================
   {
     id: 'm4-packet-defender',
     machineId: 'machine-4',
+    region: 'world',
     slotKind: 'attack',
     recommended: true,
-    optionLabel: 'Opção 1 · Principal',
-    genreTag: 'Estilo Lane Shooter Arcade',
-    title: 'Packet Defender (ILOVEYOU & Code Red)',
-    shortPitch: 'Dispare Quarentena nas ameaças em 3 faixas (.TXT.vbs / default.ida) e deixe tráfego verde passar!',
+    optionLabel: 'ETAPA 1 · MISSÃO MUNDIAL',
+    genreTag: 'Lane Shooter + Scanner Heurístico',
+    title: 'Packet Defender — Firewall Heurístico',
+    shortPitch:
+      'Intercepte worms ILOVEYOU e Code Red em 3 faixas e desmascare Trojans disfarçados no Scanner Heurístico!',
     historicalMoment:
       'Na virada dos anos 2000, o e-mail em massa e a Web trouxeram o worm ILOVEYOU (LOVE-LETTER-FOR-YOU.TXT.vbs, 2000) e o Code Red (buffer overflow HTTP no IIS, 2001), atingindo milhões de máquinas em horas.',
     whyItFitsEra:
-      'Um shooter de 3 faixas exige discernimento rápido: bloquear ameaças sem gerar falsos positivos no tráfego corporativo legítimo (HTTPS/PDF/HTML).',
-    howToWin: 'Troque entre as 3 faixas (W/S ou ↑/↓) e aperte ESPAÇO para colocar em Quarentena 9 pacotes vermelhos, deixando os pacotes verdes entrarem na LAN.',
-    howToFail: 'Perder os 4 pontos de integridade (deixando ameaça passar ou bloqueando tráfego verde por engano) ou acabar o tempo.',
-    controls: 'W / S ou ↑ / ↓ para trocar faixa · ESPAÇO para disparar Quarentena',
+      'Trojans chegam disfarçados como anexos comuns ("ANEXO.PDF ?") e só revelam a assinatura maliciosa ao cruzar o Scanner Heurístico central — simulando na prática a engenharia social e o equilíbrio contra falsos positivos.',
+    howToWin:
+      'Troque entre as 3 faixas (W/S ou ↑/↓) e aperte ESPAÇO para colocar em Quarentena 9 ameaças vermelhas, deixando o tráfego verde legítimo (HTTPS/PDF) entrar na LAN.',
+    howToFail:
+      'Perder os 4 pontos de integridade da rede (deixando ameaça entrar ou bloqueando tráfego verde por engano) ou estourar o cronômetro.',
+    controls: 'W / S ou ↑ / ↓ para trocar faixa · ESPAÇO para disparar Feixe de Quarentena',
     historicalContextPass:
-      'ILOVEYOU e Code Red provaram que segurança perimetral e filtragem inteligente de anexos precisavam equilibrar contenção rigorosa com continuidade do negócio.',
+      'ILOVEYOU e Code Red provaram que firewalls modernos e análise heurística precisam neutralizar engenharia social sem interromper o tráfego corporativo legítimo.',
     historicalContextFail:
       'Tanto deixar passar um script .TXT.vbs quanto bloquear tráfego legítimo (falso positivo) comprometem a operação de uma organização conectada.',
     reference: REGISTRY.machine4.attack.getMetadata().reference,
   },
   {
-    id: 'm4-port-invaders',
+    id: 'br4-certbr-banker',
     machineId: 'machine-4',
-    slotKind: 'attack',
-    recommended: false,
-    optionLabel: 'Opção 2 · Alternativa',
-    genreTag: 'Estilo Space Invaders / Galaga',
-    title: 'Port Invaders — Chuva de Exploits',
-    shortPitch: 'Dispare filtros stateful para cima contra ondas descendentes de Blaster, Trojans e Spambots!',
+    region: 'brazil',
+    slotKind: 'brazil',
+    recommended: true,
+    optionLabel: 'ETAPA 2 · MISSÃO BRASIL',
+    genreTag: 'Threat Triage · Operação CERT.br',
+    title: 'Operação CERT.br (1997) — Escudo Anti-Trojan',
+    shortPitch:
+      'Patrulhe 4 terminais de Internet Banking brasileiro e derrube 9 pop-ups de Trojan Banker antes do roubo de senhas!',
     historicalMoment:
-      'Com a popularização da banda larga nos anos 2000, computadores domésticos e corporativos ficaram expostos 24h a varreduras automáticas de exploits (Blaster, Sasser) e Trojans Bancários.',
+      'Em 1997 nasceu o CERT.br (mantido pelo NIC.br / CGI.br), tornando o Brasil referência mundial em resposta a incidentes. Nos anos 2000, a onda de Trojans Bancários levou bancos brasileiros a inovar com teclado virtual, token OTP e certificados digitais.',
     whyItFitsEra:
-      'O clássico Space Invaders adaptado à defesa de perímetro: ondas organizadas de exploits descem em direção ao servidor enquanto você dispara regras de bloqueio.',
-    howToWin: 'Mova-se na base da tela (A/D ou ←/→) e dispare com ESPAÇO para eliminar todos os 15 invasores antes que alcancem a linha da LAN.',
-    howToFail: 'Os exploits tocarem a linha da LAN ou você ser atingido 3 vezes pelos pacotes maliciosos lançados de cima.',
-    controls: 'A / D ou ← / → para mover · ESPAÇO para disparar Filtro Stateful',
+      'Patrulhar terminais de Internet Banking derrubando telas falsas e keyloggers sem bloquear sessões HTTPS legítimas reproduz o desafio real vivido pelo CSIRT nacional e pelos bancos brasileiros.',
+    howToWin:
+      'Corra até os terminais invadidos por Trojan Banker (vermelhos com barra de captura subindo) e aperte ESPAÇO para derrubar 9 ataques. Não acione bloqueio em terminais HTTPS verdes!',
+    howToFail:
+      'Deixar 4 capturas de senha completarem (ou gerar falsos positivos em terminais legítimos) ou estourar o tempo.',
+    controls: 'WASD ou Setas entre os 4 terminais · ESPAÇO para derrubar Trojan Banker',
     historicalContextPass:
-      'A escalada de worms e Trojans Bancários nos anos 2000 consolidou firewalls pessoais/corporativos e fortaleceu a atuação do CERT.br.',
+      'A atuação coordenada do CERT.br (desde 1997) e as inovações de segurança do sistema bancário brasileiro colocaram o país na vanguarda da defesa contra fraudes digitais.',
     historicalContextFail:
-      'Hosts conectados à banda larga sem filtragem ativa eram infectados por worms de rede em poucos minutos após entrar online.',
-    reference: REGISTRY.machine4.defense.getMetadata().reference,
-  },
-  {
-    id: 'm4-firewall-portals',
-    machineId: 'machine-4',
-    slotKind: 'defense',
-    recommended: false,
-    optionLabel: 'Opção 3 · Alternativa',
-    genreTag: 'Estilo Base Gate Defense',
-    title: 'Portais do Firewall (135/445 & Heurística)',
-    shortPitch: 'Feche (DENY) as portas 135 e 445, mantenha 443 e 53 abertas e ligue o Motor Heurístico!',
-    historicalMoment:
-      'Worms como Blaster (TCP 135 RPC/DCOM) e Sasser/Conficker (TCP 445 SMB) exploravam portas administrativas abertas na internet, exigindo políticas precisas de firewall stateful + heurística.',
-    whyItFitsEra:
-      'Você corre fisicamente entre os 4 portais de rede e o console central para ajustar a política perimetral em tempo real enquanto worms avançam.',
-    howToWin: 'Deixe TCP 135 e TCP 445 em DENY, TCP 443 e UDP 53 em ALLOW, e ative o Motor Heurístico no centro (5/5 configurações corretas).',
-    howToFail: 'Deixar 4 worms entrarem por portas abertas (135/445) ou estourar o cronômetro.',
-    controls: 'WASD ou Setas entre portais · ESPAÇO para alternar DENY/ALLOW e ligar Heurística',
-    historicalContextPass:
-      'Combinar bloqueio de portas administrativas na borda com análise heurística comportamental marcou a profissionalização da defesa corporativa.',
-    historicalContextFail:
-      'Expor RPC (135) e SMB (445) diretamente à internet abre vetores clássicos para propagação automática de worms.',
-    reference: REGISTRY.machine4.defense.getMetadata().reference,
+      'Trojans Bancários usam sobreposição de telas falsas e keyloggers para roubar credenciais mesmo em computadores domésticos comuns.',
+    reference: REGISTRY.machine4.brazilBonus.getMetadata().reference,
   },
 
   // ======================== MÁQUINA 05 (2010–PRESENTE) ========================
   {
     id: 'm5-ransomware-io',
     machineId: 'machine-5',
+    region: 'world',
     slotKind: 'attack',
     recommended: true,
-    optionLabel: 'Opção 1 · Principal',
-    genreTag: 'Estilo Vampire Survivors / Swarm',
-    title: 'RANSOMWARE.IO — Defesa de Cofres SOC',
-    shortPitch: 'Proteja os cofres FIN, PIX, LGPD e CLOUD contra hordas de WannaCry e bots Deepfake IA!',
+    optionLabel: 'ETAPA 1 · MISSÃO MUNDIAL',
+    genreTag: 'Vampire Survivors / SOC Dash',
+    title: 'RANSOMWARE.IO — Defesa SOC & Zero Trust',
+    shortPitch:
+      'Proteja os cofres FIN, PIX, LGPD e CLOUD com Dash EDR e desbloqueie o Escudo Orbital Zero Trust!',
     historicalMoment:
-      'Em maio de 2017, o ransomware WannaCry explorou a falha EternalBlue (SMBv1) afetando hospitais e empresas em mais de 150 países. Hoje, soma-se ao phishing hiper-realista e deepfakes gerados por IA.',
+      'Em 2017, o ransomware WannaCry explorou a falha EternalBlue (SMBv1) afetando mais de 150 países. Hoje, soma-se ao phishing gerado por IA e exige defesa moderna em SOC com EDR, arquitetura Zero Trust e proteção contínua em nuvem.',
     whyItFitsEra:
-      'Ação estilo Arena Swarm coloca você no papel de analista SOC contendo ameaças simultâneas em tempo real com pulsos de isolamento EDR.',
-    howToWin: 'Mova-se livremente pela arena SOC e aperte ESPAÇO perto dos bots WannaCry e Deepfake para neutralizar 10 ameaças.',
-    howToFail: 'Os bots criptografarem os cofres 4 vezes (.WNCRY) ou o tempo acabar antes de conter 10 ameaças.',
-    controls: 'WASD ou Setas na arena SOC · ESPAÇO para Pulso de Isolamento EDR',
+      'Ação estilo arena survival com Dash tático e upgrade de Escudo Orbital Zero Trust durante a partida traduz a resposta automatizada de um SOC contemporâneo sob múltiplas frentes de ataque.',
+    howToWin:
+      'Mova-se pela arena SOC e aperte ESPAÇO (Dash + Pulso EDR) para neutralizar 12 bots WannaCry e Deepfake IA. Com 4 eliminações você ativa o Escudo Orbital Zero Trust automático!',
+    howToFail:
+      'Os bots criptografarem os cofres 4 vezes (.WNCRY) ou o tempo acabar antes das 12 neutralizações.',
+    controls: 'WASD ou Setas na arena SOC · ESPAÇO para Dash + Pulso EDR',
     historicalContextPass:
-      'WannaCry (2017) e golpes assistidos por IA consolidaram SOCs modernos com EDR ativo, segmentação de rede e resposta automatizada.',
+      'WannaCry (2017) e golpes assistidos por IA consolidaram SOCs modernos com EDR ativo e arquitetura Zero Trust (NIST SP 800-207).',
     historicalContextFail:
-      'Sem isolamento rápido de endpoints via EDR, o ransomware se propaga lateralmente e criptografa dados críticos em segundos.',
+      'Sem isolamento rápido de endpoints via EDR e segmentação Zero Trust, o ransomware se propaga lateralmente e criptografa cofres críticos em segundos.',
     reference: REGISTRY.machine5.attack.getMetadata().reference,
   },
   {
-    id: 'm5-snake-trace',
+    id: 'br5-pix-lgpd-med',
     machineId: 'machine-5',
-    slotKind: 'attack',
-    recommended: false,
-    optionLabel: 'Opção 2 · Alternativa',
-    genreTag: 'Estilo Slither.io / Snake Moderno',
-    title: 'CYBERTRACE.IO — Cadeia de Telemetria IA',
-    shortPitch: 'Colete 10 pacotes IOC para crescer sua trilha Zero Trust e desvie dos Drones Botnet IA!',
+    region: 'brazil',
+    slotKind: 'brazil',
+    recommended: true,
+    optionLabel: 'ETAPA 2 · MISSÃO BRASIL',
+    genreTag: 'Bullet-Time Slash · PIX & LGPD',
+    title: 'Escudo PIX & LGPD — Corte MED em Bullet-Time',
+    shortPitch:
+      'Ative câmera lenta (Bullet-Time) para cortar 10 fraudes PIX/Deepfake e vazamentos LGPD preservando transferências legítimas!',
     historicalMoment:
-      'Na era da nuvem, PIX e IA generativa, defender uma organização exige correlacionar eventos de telemetria contínua (SIEM/SOAR) para rastrear botnets autônomas antes que exfiltrem dados.',
+      'A LGPD (Lei nº 13.709/2018) e o ecossistema PIX do Banco Central (2020) transformaram a economia digital brasileira com liquidação instantânea protegida por certificados ICP-Brasil, diretório DICT e Mecanismo Especial de Devolução (MED).',
     whyItFitsEra:
-      'Inspirado em Slither.io e Snake moderno, cada evidência coletada expande sua cadeia luminosa de rastreamento no SOC enquanto drones autônomos patrulham a nuvem.',
-    howToWin: 'Colete 10 orbes verdes de Telemetria/IOC na arena. Aperte ESPAÇO para ativar Boost EDR temporário e escapar de cercos!',
-    howToFail: 'Colidir 3 vezes com Drones Botnet IA vermelhos ou deixar o tempo acabar antes dos 10 IOCs.',
-    controls: 'WASD ou Setas para guiar a cadeia · ESPAÇO para Boost EDR',
+      'Inspirado no estilo ágil de Katana ZERO, o corte em Bullet-Time representa o bloqueio cautelar em milissegundos (MED) contra golpes de conta laranja e vazamento de dados pessoais sem travar o PIX legítimo.',
+    howToWin:
+      'Intercepte 10 feixes vermelhos (Golpe Deepfake, Conta Laranja, Vazamento CPF) usando ESPAÇO (Dash MED com Bullet-Time!). Cortar 2+ fraudes de uma vez ativa MULTI-BLOQUEIO ANPD. Deixe feixes ciano/verde passarem!',
+    howToFail:
+      'Perder os 4 pontos de conformidade (deixando golpes liquidarem no núcleo PIX ou bloqueando PIX legítimo) ou estourar o tempo.',
+    controls: 'WASD ou Setas ao redor do Núcleo PIX · ESPAÇO para Corte MED em Bullet-Time',
     historicalContextPass:
-      'Correlação contínua de telemetria (SIEM/SOAR) aliada à governança da LGPD e do ecossistema PIX permite detectar ataques automatizados em tempo real.',
+      'O PIX com DICT/MED e a LGPD/ANPD posicionam o Brasil como referência global em infraestrutura financeira instantânea e proteção de dados pessoais.',
     historicalContextFail:
-      'Alertas isolados sem correlação contínua deixam brechas cegas exploradas por botnets e ataques automatizados por IA.',
+      'Sem detecção antifraude em tempo real e mecanismos cautelares como o MED, transferências instantâneas fraudulentas se liquidam antes da contenção.',
     reference: REGISTRY.machine5.brazilBonus.getMetadata().reference,
-  },
-  {
-    id: 'm5-zerotrust-pulse',
-    machineId: 'machine-5',
-    slotKind: 'defense',
-    recommended: false,
-    optionLabel: 'Opção 3 · Alternativa',
-    genreTag: 'Estilo Bullet-Dodge + Capture Zones',
-    title: 'Zero Trust Pulse (EDR, MFA & WORM)',
-    shortPitch: 'Carregue os 3 pilares Zero Trust (100%) enquanto desvia de rajadas de Phishing IA!',
-    historicalMoment:
-      'Formalizada pelo NIST SP 800-207 (2020), a arquitetura Zero Trust ("nunca confie, sempre verifique") combina EDR, MFA resistente a phishing (FIDO2) e backups imutáveis (WORM).',
-    whyItFitsEra:
-      'Capturar e sustentar zonas sob fogo cruzado de phishing automatizado traduz a necessidade de verificação contínua em cada camada de defesa.',
-    howToWin: 'Aproxime-se de cada um dos 3 pilares (EDR, MFA FIDO2, Backup WORM) e segure ESPAÇO até carregar os 3 a 100%, desviando das esferas vermelhas.',
-    howToFail: 'Ser atingido 4 vezes pelas rajadas de Phishing IA ou esgotar o cronômetro.',
-    controls: 'WASD ou Setas para desviar · Segurar ESPAÇO perto do Pilar para carregar',
-    historicalContextPass:
-      'Zero Trust (NIST SP 800-207) com EDR, MFA resistente a phishing e snapshots imutáveis WORM é o padrão ouro contra ransomware e ataques de IA.',
-    historicalContextFail:
-      'Confiar em perímetro estático ou backups conectados à mesma rede permite que credenciais roubadas e ransomware comprometam a recuperação.',
-    reference: REGISTRY.machine5.defense.getMetadata().reference,
   },
 ];
 
 export function getPrototypesByMachine(machineId: MachineId): readonly ArenaPrototypeDefinition[] {
   return ARENA_PROTOTYPES.filter((item) => item.machineId === machineId);
+}
+
+export function getWorldGameByMachine(machineId: MachineId): ArenaPrototypeDefinition {
+  return (
+    ARENA_PROTOTYPES.find((item) => item.machineId === machineId && item.region === 'world') ??
+    ARENA_PROTOTYPES[0]
+  );
+}
+
+export function getBrazilGameByMachine(machineId: MachineId): ArenaPrototypeDefinition {
+  return (
+    ARENA_PROTOTYPES.find((item) => item.machineId === machineId && item.region === 'brazil') ??
+    ARENA_PROTOTYPES[1]
+  );
 }
 
 export function getPrototypeById(prototypeId: ArenaPrototypeId): ArenaPrototypeDefinition {
@@ -413,10 +359,12 @@ export function buildArenaEvaluationResult(params: {
       kind: proto.slotKind,
       passed: params.passed,
       verdictBadge: params.passed
-        ? proto.slotKind === 'attack'
-          ? 'AMEAÇA CONTIDA'
-          : 'DEFESA APLICADA'
-        : 'FALHA DE CONTENÇÃO — TESTE VALIDADO',
+        ? proto.slotKind === 'brazil'
+          ? 'MARCO BRASIL DESBLOQUEADO'
+          : proto.slotKind === 'attack'
+            ? 'AMEAÇA CONTIDA'
+            : 'DEFESA APLICADA'
+        : 'FALHA DE CONTENÇÃO',
       responseTimeMs: params.responseTimeMs,
       pointsAwarded: totalScore,
       whatHappened: params.summaryMetric,
