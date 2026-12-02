@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { CharacterDefinition } from '../../../../domain/models/character.models';
 import {
   AnalystProfile,
   MachineDefinition,
@@ -13,7 +14,28 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
   template: `
     <header class="hud-top" data-testid="museum-hud">
       <div class="era-identity">
-        <span class="era-code">{{ analyst.nickname }}</span>
+        <button
+          type="button"
+          class="profile-trigger"
+          (click)="openProfile.emit()"
+          title="Alterar personagem ou nome (ESC)"
+          data-testid="hud-profile-btn"
+        >
+          <span class="hud-avatar-wrap">
+            <img
+              class="hud-avatar"
+              [src]="character.portraitPath"
+              [alt]="character.portraitAlt"
+              width="34"
+              height="34"
+              data-testid="hud-character-avatar"
+            />
+          </span>
+          <span class="analyst-tag">
+            <span class="era-code" data-testid="hud-analyst-name">{{ analyst.nickname }}</span>
+            <span class="character-sub" data-testid="hud-character-name">{{ character.displayName }}</span>
+          </span>
+        </button>
         <span class="divider"></span>
         <div class="era-titles">
           <strong class="era-title">{{ era.title }}</strong>
@@ -163,10 +185,59 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       }
 
       .era-identity {
-        padding: 9px 14px;
+        padding: 7px 14px 7px 9px;
         background: rgba(12, 18, 24, 0.88);
         border: 1px solid var(--ce-border);
         backdrop-filter: blur(6px);
+      }
+
+      .profile-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 2px 6px 2px 2px;
+        background: transparent;
+        border: 1px solid transparent;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+
+      .profile-trigger:hover {
+        border-color: rgba(56, 229, 140, 0.45);
+        background: rgba(56, 229, 140, 0.08);
+      }
+
+      .hud-avatar-wrap {
+        display: block;
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        border: 1px solid rgba(56, 229, 140, 0.55);
+        background: #090e14;
+        overflow: hidden;
+      }
+
+      .hud-avatar {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        image-rendering: pixelated;
+      }
+
+      .analyst-tag {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+
+      .character-sub {
+        font-family: var(--ce-font-mono);
+        font-size: 9.5px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ce-text-secondary);
       }
 
       .era-code {
@@ -376,6 +447,7 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
 export class MuseumHudComponent {
   @Input({ required: true }) era!: EraDefinition;
   @Input({ required: true }) analyst!: AnalystProfile;
+  @Input({ required: true }) character!: CharacterDefinition;
   @Input() machines: readonly MachineDefinition[] = [];
   @Input() hubStates: readonly MachineHubSyncState[] = [];
   @Input() score = 0;
@@ -390,6 +462,7 @@ export class MuseumHudComponent {
   @Output() readonly toggleFreeMode = new EventEmitter<void>();
   @Output() readonly openReport = new EventEmitter<void>();
   @Output() readonly openApiReport = new EventEmitter<void>();
+  @Output() readonly openProfile = new EventEmitter<void>();
   @Output() readonly toggleFullscreen = new EventEmitter<void>();
 
   get stabilizedCount(): number {

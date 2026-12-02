@@ -1,4 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { getCharacterDefinition } from '../../../../domain/data/characters.data';
+import { CharacterDefinition } from '../../../../domain/models/character.models';
 import { AuditReportSummary } from '../../../../domain/models/machine.models';
 
 @Component({
@@ -19,7 +21,20 @@ import { AuditReportSummary } from '../../../../domain/models/machine.models';
             <h2 class="complete-title">Núcleo Histórico do Museu da Computação</h2>
           </div>
           <div class="analyst-pill">
-            <span>JOGADOR: <strong>{{ report.analyst.nickname }}</strong></span>
+            <img
+              class="analyst-avatar"
+              [src]="analystCharacter.portraitPath"
+              [alt]="analystCharacter.portraitAlt"
+              width="38"
+              height="38"
+              data-testid="audit-character-avatar"
+            />
+            <div class="analyst-pill-text">
+              <span>ANALISTA: <strong>{{ report.analyst.nickname }}</strong></span>
+              <span class="analyst-character-label" data-testid="audit-character-name">
+                {{ analystCharacter.displayName }} · {{ analystCharacter.label }}
+              </span>
+            </div>
           </div>
         </header>
 
@@ -151,15 +166,38 @@ import { AuditReportSummary } from '../../../../domain/models/machine.models';
       }
 
       .analyst-pill {
-        padding: 8px 12px;
+        padding: 7px 12px 7px 8px;
         background: rgba(10, 14, 18, 0.82);
         border: 1px solid var(--ce-border);
         display: flex;
-        flex-direction: column;
-        gap: 3px;
+        align-items: center;
+        gap: 10px;
         font-family: var(--ce-font-mono);
         font-size: 11px;
         color: var(--ce-text-secondary);
+      }
+
+      .analyst-avatar {
+        display: block;
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        object-fit: cover;
+        image-rendering: pixelated;
+        border: 1px solid rgba(56, 229, 140, 0.55);
+      }
+
+      .analyst-pill-text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .analyst-character-label {
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ce-amber);
       }
 
       .analyst-pill strong {
@@ -334,4 +372,8 @@ export class EraCompleteOverlayComponent {
   @Output() readonly restart = new EventEmitter<void>();
   @Output() readonly backToHub = new EventEmitter<void>();
   @Output() readonly exportTelemetry = new EventEmitter<void>();
+
+  get analystCharacter(): CharacterDefinition {
+    return getCharacterDefinition(this.report.analyst.characterId);
+  }
 }

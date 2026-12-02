@@ -57,14 +57,15 @@ Para garantir profundidade cinematográfica com baixa complexidade técnica:
 
 ---
 
-## 5. Design do Personagem Principal ("O Visitante")
+## 5. Design dos Personagens Principais ("Roberto" e "Carla")
 
-- **Conceito:** Adulto jovem contemporâneo, visitante neutro e atemporal capaz de atravessar todas as cinco eras sem conflito visual.
-- **Visual:** Jaqueta técnica casual escura (azul-petróleo / carvão com zíper discreto e gola estruturada), camiseta clara por baixo, calça escura de corte reto, tênis discretos e silhueta limpa de fácil leitura contra fundos escuros.
+- **Conceito:** Adultos jovens contemporâneos (**Roberto** — Masculino e **Carla** — Feminino, selecionáveis na tela inicial com retratos em Pixel Art HD), visitantes neutros e atemporais capazes de atravessar todas as cinco eras sem conflito visual.
+- **Visual (Roberto — `visitor-sheet.png` / `portrait-male.png`):** Cabelo escuro curto texturizado, jaqueta técnica casual escura (azul-petróleo / carvão com gola estruturada e crachá verde fósforo), camiseta clara por baixo, calça escura de corte reto e tênis discretos.
+- **Visual (Carla — `visitor-female-sheet.png` / `portrait-female.png`):** Cabelo castanho-escuro em camadas na altura dos ombros com balanço sutil ao caminhar, jaqueta técnica ajustada cinza-ardósia com acabamento âmbar discreto e crachá verde fósforo, blusa clara gola alta, calça escura ajustada e tênis urbanos.
 - **Animações (`64 × 96 px` por frame, fundo transparente, pés alinhados em `y = 92`):**
   - `idle`: 4 frames a `5 FPS` (respiração sutil do tronco/ombros e leve piscada).
   - `walk`: 6 frames a `9 FPS` (ciclo completo de passos esquerdo/direito, balanço natural dos braços e leve elevação vertical de 1–2 px no ápice da passada, sem tremulação).
-- **Orientação:** Renderizado voltado para a direita e espelhado horizontalmente (`flipX`) ao caminhar para a esquerda.
+- **Orientação:** Renderizados voltados para a direita e espelhados horizontalmente (`flipX`) ao caminhar para a esquerda.
 
 ---
 

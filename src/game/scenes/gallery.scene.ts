@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { DEFAULT_CHARACTER_ID } from '../../app/domain/data/characters.data';
+import { CharacterId } from '../../app/domain/models/character.models';
 import { DEFAULT_ERA_ID, getEraDefinition } from '../data/eras.registry';
 import { EraDefinition } from '../data/era.models';
 import { PlayerEntity } from '../entities/player.entity';
@@ -12,6 +14,8 @@ export interface GallerySceneData {
 
 export interface CyberEraDebugSnapshot {
   readonly eraId: string;
+  readonly characterId: CharacterId;
+  readonly playerTextureKey: string;
   readonly playerX: number;
   readonly minWalkX: number;
   readonly maxWalkX: number;
@@ -41,6 +45,7 @@ export class GalleryScene extends Phaser.Scene {
   private keyE?: Phaser.Input.Keyboard.Key;
 
   private inputLocked = true;
+  private activeCharacterId: CharacterId = DEFAULT_CHARACTER_ID;
   private unsubscribers: (() => void)[] = [];
 
   constructor() {
@@ -85,7 +90,7 @@ export class GalleryScene extends Phaser.Scene {
 
     // Playable visitor character
     this.player = new PlayerEntity(this, {
-      textureKey: this.era.assets.playerKey,
+      characterId: this.activeCharacterId,
       startX: this.era.playerStartX,
       floorY: this.era.floorY,
       minX: this.era.minWalkX,
@@ -118,6 +123,8 @@ export class GalleryScene extends Phaser.Scene {
 
     window.__CYBER_ERA_DEBUG__ = () => ({
       eraId: this.era.id,
+      characterId: this.player.currentCharacterId,
+      playerTextureKey: this.player.currentTextureKey,
       playerX: Math.round(this.player.x),
       minWalkX: this.era.minWalkX,
       maxWalkX: this.era.maxWalkX,
@@ -172,6 +179,10 @@ export class GalleryScene extends Phaser.Scene {
           this.player.update(16, false, false, true);
         }
       }),
+      gameEventBus.on('ui:set-character', ({ characterId }) => {
+        this.activeCharacterId = characterId;
+        this.player.setCharacter(characterId);
+      }),
       gameEventBus.on('ui:trigger-interact', () => {
         if (!this.inputLocked) {
           this.tryInteract();
@@ -196,13 +207,15 @@ export class GalleryScene extends Phaser.Scene {
         );
         gameEventBus.emit('game:proximity-changed', { exhibit: proximity.active });
       }),
-      gameEventBus.on('ui:start-arena', ({ prototypeId }) => {
+      gameEventBus.on('ui:start-arena', ({ prototypeId, characterId }) => {
+        this.activeCharacterId = characterId;
+        this.player.setCharacter(characterId);
         this.inputLocked = true;
         this.player.update(16, false, false, true);
         if (this.scene.isActive('CyberArenaScene')) {
           this.scene.stop('CyberArenaScene');
         }
-        this.scene.launch('CyberArenaScene', { prototypeId });
+        this.scene.launch('CyberArenaScene', { prototypeId, characterId: this.activeCharacterId });
         this.scene.sleep();
       }),
       gameEventBus.on('ui:restart-era', () => {

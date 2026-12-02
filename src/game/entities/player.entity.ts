@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
+import { DEFAULT_CHARACTER_ID, getCharacterDefinition } from '../../app/domain/data/characters.data';
+import { CharacterDefinition, CharacterId } from '../../app/domain/models/character.models';
 
 export type PlayerAnimState = 'idle' | 'walk';
 export type FacingDirection = 'left' | 'right';
 
 export interface PlayerConfig {
-  readonly textureKey: string;
+  readonly characterId?: CharacterId;
   readonly startX: number;
   readonly floorY: number;
   readonly minX: number;
@@ -15,6 +17,7 @@ export interface PlayerConfig {
 
 export class PlayerEntity {
   public readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly scene: Phaser.Scene;
   private readonly shadow: Phaser.GameObjects.Ellipse;
   private readonly minX: number;
   private readonly maxX: number;
@@ -22,10 +25,12 @@ export class PlayerEntity {
   private readonly startX: number;
   private readonly floorY: number;
 
+  private character: CharacterDefinition;
   private animState: PlayerAnimState = 'idle';
   private facing: FacingDirection = 'right';
 
   constructor(scene: Phaser.Scene, config: PlayerConfig) {
+    this.scene = scene;
     this.minX = config.minX;
     this.maxX = config.maxX;
     this.startX = config.startX;
@@ -33,35 +38,51 @@ export class PlayerEntity {
     this.speedPxPerSec = config.speedPxPerSec ?? 225;
     const scale = config.scale ?? 2.25;
 
-    this.ensureAnimations(scene, config.textureKey);
+    this.character = getCharacterDefinition(config.characterId ?? DEFAULT_CHARACTER_ID);
+    this.ensureAnimations(this.character);
 
     this.shadow = scene.add
       .ellipse(config.startX, config.floorY + 2, 74, 16, 0x05080b, 0.56)
       .setDepth(39);
 
     this.sprite = scene.add
-      .sprite(config.startX, config.floorY, config.textureKey, 0)
+      .sprite(config.startX, config.floorY, this.character.textureKey, 0)
       .setOrigin(0.5, 0.96)
       .setScale(scale)
       .setDepth(40);
 
-    this.sprite.play('visitor-idle');
+    this.sprite.play(this.character.idleAnimKey);
   }
 
-  private ensureAnimations(scene: Phaser.Scene, textureKey: string): void {
-    if (!scene.anims.exists('visitor-idle')) {
-      scene.anims.create({
-        key: 'visitor-idle',
-        frames: scene.anims.generateFrameNumbers(textureKey, { start: 0, end: 3 }),
+  setCharacter(characterId: CharacterId): void {
+    const nextCharacter = getCharacterDefinition(characterId);
+    if (nextCharacter.id === this.character.id && this.sprite.texture.key === nextCharacter.textureKey) {
+      return;
+    }
+
+    this.character = nextCharacter;
+    this.ensureAnimations(this.character);
+    this.sprite.setTexture(this.character.textureKey, 0);
+    this.sprite.play(
+      this.animState === 'walk' ? this.character.walkAnimKey : this.character.idleAnimKey,
+      true
+    );
+  }
+
+  private ensureAnimations(character: CharacterDefinition): void {
+    if (!this.scene.anims.exists(character.idleAnimKey)) {
+      this.scene.anims.create({
+        key: character.idleAnimKey,
+        frames: this.scene.anims.generateFrameNumbers(character.textureKey, { start: 0, end: 3 }),
         frameRate: 5,
         repeat: -1,
       });
     }
 
-    if (!scene.anims.exists('visitor-walk')) {
-      scene.anims.create({
-        key: 'visitor-walk',
-        frames: scene.anims.generateFrameNumbers(textureKey, { start: 4, end: 9 }),
+    if (!this.scene.anims.exists(character.walkAnimKey)) {
+      this.scene.anims.create({
+        key: character.walkAnimKey,
+        frames: this.scene.anims.generateFrameNumbers(character.textureKey, { start: 4, end: 9 }),
         frameRate: 9,
         repeat: -1,
       });
@@ -138,6 +159,14 @@ export class PlayerEntity {
     return this.facing;
   }
 
+  get currentCharacterId(): CharacterId {
+    return this.character.id;
+  }
+
+  get currentTextureKey(): string {
+    return this.sprite.texture.key;
+  }
+
   destroy(): void {
     this.shadow.destroy();
     this.sprite.destroy();
@@ -146,14 +175,14 @@ export class PlayerEntity {
   private setIdle(): void {
     if (this.animState !== 'idle') {
       this.animState = 'idle';
-      this.sprite.play('visitor-idle', true);
+      this.sprite.play(this.character.idleAnimKey, true);
     }
   }
 
   private setWalk(): void {
     if (this.animState !== 'walk') {
       this.animState = 'walk';
-      this.sprite.play('visitor-walk', true);
+      this.sprite.play(this.character.walkAnimKey, true);
     }
   }
 }

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { CHARACTERS_DATA } from '../../app/domain/data/characters.data';
 import { DEFAULT_ERA_ID, getEraDefinition } from '../data/eras.registry';
 import { gameEventBus } from '../events/game-event-bus';
 
@@ -19,10 +20,13 @@ export class BootScene extends Phaser.Scene {
 
     this.load.image(era.assets.bgFarKey, era.assets.bgFarPath);
     this.load.image(era.assets.bgMidKey, era.assets.bgMidPath);
-    this.load.spritesheet(era.assets.playerKey, era.assets.playerPath, {
-      frameWidth: 64,
-      frameHeight: 96,
-    });
+
+    for (const character of CHARACTERS_DATA) {
+      this.load.spritesheet(character.textureKey, character.sheetPath, {
+        frameWidth: 64,
+        frameHeight: 96,
+      });
+    }
 
     for (const exhibitAsset of era.assets.exhibits) {
       this.load.image(exhibitAsset.key, exhibitAsset.path);

@@ -1,3 +1,5 @@
+import { CharacterId } from './character.models';
+
 export type MachineId = 'machine-1' | 'machine-2' | 'machine-3' | 'machine-4' | 'machine-5';
 
 export type MachineStatus = 'CRITICAL' | 'PARTIAL' | 'STABILIZED';
@@ -52,6 +54,7 @@ export interface MachineProgress {
 export interface AnalystProfile {
   readonly nickname: string;
   readonly registrationId: string;
+  readonly characterId: CharacterId;
 }
 
 export interface EraAuditSummary {

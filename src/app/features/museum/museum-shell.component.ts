@@ -34,8 +34,10 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           [ready]="state.sceneReady()"
           [isFullscreen]="isFullscreen()"
           [initialPlayerName]="state.analyst().nickname"
+          [initialCharacterId]="state.analyst().characterId"
           [initialFreeMode]="state.freeMode()"
-          (start)="state.startJourney($event.playerName, $event.freeMode)"
+          (characterChange)="state.selectCharacter($event)"
+          (start)="state.startJourney($event.playerName, $event.characterId, $event.freeMode)"
           (openApiReport)="state.openApiReportMenu()"
           (toggleFullscreen)="toggleFullscreen()"
         />
@@ -45,6 +47,7 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
         <app-museum-hud
           [era]="state.era()"
           [analyst]="state.analyst()"
+          [character]="state.selectedCharacter()"
           [machines]="state.machines()"
           [hubStates]="state.hubSyncStates()"
           [score]="state.auditReport().totalScore"
@@ -58,6 +61,7 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           (toggleFreeMode)="state.toggleFreeMode()"
           (openReport)="state.openCompletionSummary()"
           (openApiReport)="state.openApiReportMenu()"
+          (openProfile)="state.returnToStart()"
           (toggleFullscreen)="toggleFullscreen()"
         />
       }

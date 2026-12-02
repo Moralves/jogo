@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { DEFAULT_CHARACTER_ID, getCharacterDefinition } from '../../app/domain/data/characters.data';
 import { ArenaPrototypeId, getPrototypeById } from '../../app/domain/entities/arena-debrief';
+import { CharacterDefinition, CharacterId } from '../../app/domain/models/character.models';
 import { MachineId } from '../../app/domain/models/machine.models';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../config/phaser-config';
 import { gameEventBus } from '../events/game-event-bus';
@@ -15,12 +17,14 @@ import {
 
 export interface CyberArenaSceneData {
   readonly prototypeId: ArenaPrototypeId;
+  readonly characterId?: CharacterId;
 }
 
 export class CyberArenaScene extends Phaser.Scene {
   private prototypeId: ArenaPrototypeId = 'm1-rotors';
   private machineId: MachineId = 'machine-1';
   private kind: ArenaMinigameKind = 'attack';
+  private character: CharacterDefinition = getCharacterDefinition(DEFAULT_CHARACTER_ID);
   private mode!: ArenaMode;
 
   private player!: Phaser.GameObjects.Sprite;
@@ -55,6 +59,7 @@ export class CyberArenaScene extends Phaser.Scene {
     this.prototypeId = proto.id;
     this.machineId = proto.machineId;
     this.kind = proto.slotKind;
+    this.character = getCharacterDefinition(data.characterId ?? DEFAULT_CHARACTER_ID);
     this.mode = createArenaModeByPrototype(this.prototypeId);
     this.finished = false;
     this.timeRemainingSec = this.mode.durationSec;
@@ -71,11 +76,11 @@ export class CyberArenaScene extends Phaser.Scene {
       .ellipse(640, 364, 68, 16, 0x05080b, 0.58)
       .setDepth(23);
     this.player = this.add
-      .sprite(640, 360, 'player-visitor', 0)
+      .sprite(640, 360, this.character.textureKey, 0)
       .setOrigin(0.5, 0.92)
       .setScale(1.6)
       .setDepth(24);
-    this.player.play('visitor-idle');
+    this.player.play(this.character.idleAnimKey);
 
     // Keyboard controls (WASD / Arrows / SPACE / E)
     if (this.input.keyboard) {
@@ -96,12 +101,21 @@ export class CyberArenaScene extends Phaser.Scene {
     // Initialize selected era minigame mode
     this.mode.create(this.buildContext(this.readInput()));
 
-    // Listen for restart / abort from Angular
+    // Listen for restart / abort / character swap from Angular
     this.unsubscribers.push(
       gameEventBus.on('ui:restart-arena', () => {
         if (!this.finished) {
-          this.scene.restart({ prototypeId: this.prototypeId });
+          this.scene.restart({ prototypeId: this.prototypeId, characterId: this.character.id });
         }
+      }),
+      gameEventBus.on('ui:set-character', ({ characterId }) => {
+        this.character = getCharacterDefinition(characterId);
+        this.ensurePlayerAnimations();
+        this.player.setTexture(this.character.textureKey, 0);
+        this.player.play(
+          this.animState === 'walk' ? this.character.walkAnimKey : this.character.idleAnimKey,
+          true
+        );
       }),
       gameEventBus.on('ui:abort-arena', () => {
         this.exitToGallery();
@@ -121,7 +135,7 @@ export class CyberArenaScene extends Phaser.Scene {
     }
 
     if (this.keyR && Phaser.Input.Keyboard.JustDown(this.keyR)) {
-      this.scene.restart({ prototypeId: this.prototypeId });
+      this.scene.restart({ prototypeId: this.prototypeId, characterId: this.character.id });
       return;
     }
 
@@ -216,18 +230,18 @@ export class CyberArenaScene extends Phaser.Scene {
   }
 
   private ensurePlayerAnimations(): void {
-    if (!this.anims.exists('visitor-idle')) {
+    if (!this.anims.exists(this.character.idleAnimKey)) {
       this.anims.create({
-        key: 'visitor-idle',
-        frames: this.anims.generateFrameNumbers('player-visitor', { start: 0, end: 3 }),
+        key: this.character.idleAnimKey,
+        frames: this.anims.generateFrameNumbers(this.character.textureKey, { start: 0, end: 3 }),
         frameRate: 5,
         repeat: -1,
       });
     }
-    if (!this.anims.exists('visitor-walk')) {
+    if (!this.anims.exists(this.character.walkAnimKey)) {
       this.anims.create({
-        key: 'visitor-walk',
-        frames: this.anims.generateFrameNumbers('player-visitor', { start: 4, end: 9 }),
+        key: this.character.walkAnimKey,
+        frames: this.anims.generateFrameNumbers(this.character.textureKey, { start: 4, end: 9 }),
         frameRate: 9,
         repeat: -1,
       });
@@ -285,7 +299,10 @@ export class CyberArenaScene extends Phaser.Scene {
         const targetAnim = moving ? 'walk' : 'idle';
         if (this.animState !== targetAnim) {
           this.animState = targetAnim;
-          this.player.play(targetAnim === 'walk' ? 'visitor-walk' : 'visitor-idle', true);
+          this.player.play(
+            targetAnim === 'walk' ? this.character.walkAnimKey : this.character.idleAnimKey,
+            true
+          );
         }
       },
       updateHud: (snapshot: ArenaHudSnapshot) => {

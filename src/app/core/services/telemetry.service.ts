@@ -1,4 +1,6 @@
 import { Injectable, signal } from '@angular/core';
+import { DEFAULT_CHARACTER_ID } from '../../domain/data/characters.data';
+import { CharacterId } from '../../domain/models/character.models';
 import {
   AnalystProfile,
   MachineId,
@@ -19,6 +21,7 @@ export interface TelemetryEvent {
   readonly timestampIso: string;
   readonly analystNickname: string;
   readonly registrationId: string;
+  readonly characterId?: CharacterId;
   readonly machineId?: MachineId;
   readonly stageKind?: MinigameKind;
   readonly passed?: boolean;
@@ -78,7 +81,11 @@ export class LocalStorageTelemetryTransport implements TelemetryTransport {
 export class TelemetryService {
   private readonly transport: TelemetryTransport = new LocalStorageTelemetryTransport();
   private readonly eventsSignal = signal<readonly TelemetryEvent[]>(this.transport.loadAll());
-  private analyst: AnalystProfile = { nickname: 'ANALISTA', registrationId: 'SOC-001' };
+  private analyst: AnalystProfile = {
+    nickname: 'ANALISTA',
+    registrationId: 'SOC-001',
+    characterId: DEFAULT_CHARACTER_ID,
+  };
 
   readonly events = this.eventsSignal.asReadonly();
   readonly transportName = this.transport.name;
@@ -104,6 +111,7 @@ export class TelemetryService {
       timestampIso: new Date().toISOString(),
       analystNickname: this.analyst.nickname,
       registrationId: this.analyst.registrationId,
+      characterId: this.analyst.characterId,
       ...details,
     };
 

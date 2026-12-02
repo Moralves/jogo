@@ -30,7 +30,8 @@ Status: `[x]` Concluído · `[-]` Em andamento · `[ ]` Pendente.
 | M2-03 | P0 | Máquina 01 jogável completa (Briefing → Ataque Enigma → Defesa One-Time Pad → Bônus Brasil Telégrafo/Itamaraty) + Modal de Feedback 4 blocos | `[x]` | Fluxo completo validado via Playwright E2E com feedback de erro e acerto |
 | M2-04 | P0 | Telemetria local estática (`TelemetryService` + adapter pronto para API) e Relatório Final de Auditoria do Museu | `[x]` | Pontuação, precisão técnica por era, marcos Brasil e exportação JSON |
 | M2-05 | P1 | Catálogo DEV com 3 opções de minijogos jogáveis em Phaser 2D por era (15 protótipos clássicos com personagem/cenário do museu + Estudo Histórico & Tutorial Educativo antes de jogar) + Modo Livre irrestrito | `[x]` | 15 protótipos jogáveis (5 eras × 3 opções) + 5 Bônus Brasil integrados via `CyberArenaScene` e `gameEventBus`, build de produção limpo sem avisos |
-| M2-06 | P1 | Evoluir spritesheet do visitante e microanimações ambientais (LEDs/scanlines) + avaliação heurística formal de Nielsen | `[ ]` | Refinamento artístico e relatório IHC |
+| M2-06 | P1 | Seleção inclusiva de personagem (**Roberto** / **Carla**) com spritesheet feminino estilizado, retratos Pixel Art HD, troca em tempo real por seleção/nome e avatar no HUD/Auditoria | `[x]` | Catálogo `CHARACTERS_DATA`, `visitor-female-sheet.png`, `portrait-male.png`, `portrait-female.png`, sincronização `ui:set-character` em `GalleryScene` e `CyberArenaScene`, validado em unit + E2E |
+| M2-07 | P1 | Evoluir microanimações ambientais (LEDs/scanlines) + avaliação heurística formal de Nielsen | `[ ]` | Refinamento artístico e relatório IHC |
 
 ---
 

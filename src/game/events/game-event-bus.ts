@@ -1,4 +1,5 @@
 import { ArenaPrototypeId } from '../../app/domain/entities/arena-debrief';
+import { CharacterId } from '../../app/domain/models/character.models';
 import { MachineHubSyncState, MachineId } from '../../app/domain/models/machine.models';
 import { ExhibitDefinition } from '../data/era.models';
 
@@ -17,12 +18,13 @@ export interface GameEventMap {
     readonly summaryMetric: string;
   };
   'ui:set-input-locked': { readonly locked: boolean };
+  'ui:set-character': { readonly characterId: CharacterId };
   'ui:restart-era': { readonly eraId: string };
   'ui:trigger-interact': undefined;
   'ui:mark-visited': { readonly visitedIds: readonly string[] };
   'ui:sync-machine-statuses': { readonly machines: readonly MachineHubSyncState[] };
   'ui:focus-machine': { readonly machineId: string };
-  'ui:start-arena': { readonly prototypeId: ArenaPrototypeId };
+  'ui:start-arena': { readonly prototypeId: ArenaPrototypeId; readonly characterId: CharacterId };
   'ui:restart-arena': undefined;
   'ui:abort-arena': undefined;
 }

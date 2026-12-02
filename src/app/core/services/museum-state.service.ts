@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { DEFAULT_CHARACTER_ID, getCharacterDefinition } from '../../domain/data/characters.data';
 import { MACHINES_DATA } from '../../domain/data/machines.data';
 import {
   ArenaPrototypeId,
@@ -6,6 +7,7 @@ import {
   getPrototypeById,
   getPrototypesByMachine,
 } from '../../domain/entities/arena-debrief';
+import { CharacterDefinition, CharacterId } from '../../domain/models/character.models';
 import {
   AnalystProfile,
   AuditReportSummary,
@@ -57,6 +59,7 @@ export class MuseumStateService {
   private readonly analystSignal = signal<AnalystProfile>({
     nickname: '',
     registrationId: 'SOC',
+    characterId: DEFAULT_CHARACTER_ID,
   });
   private readonly freeModeSignal = signal<boolean>(false);
   private readonly progressMapSignal = signal<Readonly<Record<MachineId, MachineProgress>>>(
@@ -81,6 +84,9 @@ export class MuseumStateService {
   readonly nearbyExhibit = this.nearbyExhibitSignal.asReadonly();
   readonly assetError = this.assetErrorSignal.asReadonly();
   readonly analyst = this.analystSignal.asReadonly();
+  readonly selectedCharacter = computed<CharacterDefinition>(() =>
+    getCharacterDefinition(this.analystSignal().characterId)
+  );
   readonly freeMode = this.freeModeSignal.asReadonly();
   readonly progressMap = this.progressMapSignal.asReadonly();
   readonly activeStage = this.activeStageSignal.asReadonly();
@@ -129,15 +135,28 @@ export class MuseumStateService {
   markSceneReady(): void {
     this.sceneReadySignal.set(true);
     const shouldLock = this.screenSignal() !== 'exploring' || this.apiReportOpenSignal();
+    gameEventBus.emit('ui:set-character', { characterId: this.analystSignal().characterId });
     gameEventBus.emit('ui:set-input-locked', { locked: shouldLock });
     this.syncHubToPhaser();
+  }
+
+  selectCharacter(characterId: CharacterId): void {
+    this.analystSignal.update((current) => ({
+      ...current,
+      characterId,
+    }));
+    gameEventBus.emit('ui:set-character', { characterId });
   }
 
   reportAssetError(message: string): void {
     this.assetErrorSignal.set(message);
   }
 
-  startJourney(playerName: string, freeMode?: boolean): void {
+  startJourney(
+    playerName: string,
+    characterId: CharacterId = this.analystSignal().characterId,
+    freeMode?: boolean
+  ): void {
     const trimmedName = playerName.trim();
     if (!trimmedName) {
       return;
@@ -146,9 +165,11 @@ export class MuseumStateService {
     const normalized: AnalystProfile = {
       nickname: trimmedName,
       registrationId: 'SOC',
+      characterId,
     };
     this.analystSignal.set(normalized);
     this.telemetry.setAnalyst(normalized);
+    gameEventBus.emit('ui:set-character', { characterId });
 
     if (typeof freeMode === 'boolean') {
       this.freeModeSignal.set(freeMode);
@@ -300,7 +321,10 @@ export class MuseumStateService {
     this.activePrototypeIdSignal.set(proto.id);
     this.setStage(proto.slotKind);
     this.screenSignal.set('playing-arena');
-    gameEventBus.emit('ui:start-arena', { prototypeId: proto.id });
+    gameEventBus.emit('ui:start-arena', {
+      prototypeId: proto.id,
+      characterId: this.analystSignal().characterId,
+    });
   }
 
   restartActiveArena(): void {

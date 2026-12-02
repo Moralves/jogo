@@ -76,7 +76,7 @@ describe('PLP Pure Functions — Criptografia e Pontuação', () => {
     assert.equal(isMachineUnlocked(3, true, MACHINES_DATA, progressMap), true);
 
     const report = computeAuditReport(
-      { nickname: 'ANALISTA_SOC', registrationId: 'PI-2026' },
+      { nickname: 'ANALISTA_SOC', registrationId: 'PI-2026', characterId: 'male' },
       MACHINES_DATA,
       progressMap
     );
