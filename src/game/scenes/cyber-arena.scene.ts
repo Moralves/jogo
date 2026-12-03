@@ -502,12 +502,13 @@ export class CyberArenaScene extends Phaser.Scene {
       .setDepth(40);
 
     const skillsSummary = this.buildSkillsStripLabel();
-    const dashHint = this.mode.supportsDash ? ' · SHIFT: Matrix Dash' : '';
+    const hasShiftInControls = /\bshift\b/i.test(this.mode.controlsText);
+    const dashHint = this.mode.supportsDash && !hasShiftInControls ? ' · SHIFT: Dash' : '';
     this.add
       .text(
         this.mode.supportsDash ? 706 : LOGICAL_WIDTH / 2,
         LOGICAL_HEIGHT - 20,
-        `${this.mode.controlsText}${dashHint} · P/ESC: Pausar · R: Reiniciar${skillsSummary}`,
+        `${this.mode.controlsText}${dashHint} · P Pausar · R Reiniciar${skillsSummary}`,
         {
           fontFamily: '"Cascadia Code", Consolas, monospace',
           fontSize: '11px',

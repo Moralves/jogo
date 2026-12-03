@@ -7,13 +7,25 @@ import {
   MachineId,
 } from '../../../../domain/models/machine.models';
 import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.models';
+import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component';
 
 @Component({
   selector: 'app-museum-hud',
   standalone: true,
+  imports: [SentinelLogoComponent],
   template: `
     <header class="hud-top" data-testid="museum-hud">
       <div class="era-identity">
+        <button
+          type="button"
+          class="brand-mark-btn"
+          (click)="openProfile.emit()"
+          title="Operação Sentinela — Menu Principal (ESC)"
+          data-testid="hud-brand-logo-btn"
+        >
+          <app-sentinel-logo [size]="30" variant="hud" />
+        </button>
+        <span class="divider"></span>
         <button
           type="button"
           class="profile-trigger"
@@ -33,13 +45,13 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
           </span>
           <span class="analyst-tag">
             <span class="era-code" data-testid="hud-analyst-name">{{ analyst.nickname }}</span>
-            <span class="character-sub" data-testid="hud-character-name">{{ character.displayName }}</span>
+            <span class="character-sub" data-testid="hud-character-role">{{ character.roleLabel }}</span>
           </span>
         </button>
         <span class="divider"></span>
         <div class="era-titles">
-          <strong class="era-title">{{ era.title }}</strong>
-          <span class="era-period">PONTUAÇÃO: {{ score }} PTS</span>
+          <strong class="era-title">Sala das 5 Máquinas</strong>
+          <span class="era-period">{{ score }} PTS</span>
         </div>
       </div>
 
@@ -81,10 +93,13 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
           class="hud-btn skills-btn"
           [class.has-points]="availableKnowledgePoints >= 100"
           (click)="openSkillLab.emit()"
-          title="Abrir Laboratório do Viajante Temporal (Habilidades de Conhecimento)"
+          title="Abrir Loja de Habilidades (L)"
           data-testid="hud-skills-btn"
         >
-          Habilidades ({{ unlockedSkillsCount }}/{{ totalSkillsCount }}) · {{ availableKnowledgePoints }} PTS
+          @if (availableKnowledgePoints >= 100) {
+            <span class="shop-dot" aria-hidden="true"></span>
+          }
+          Loja ({{ unlockedSkillsCount }}/{{ totalSkillsCount }}) · {{ availableKnowledgePoints }} PTS
         </button>
 
         <button
@@ -92,27 +107,27 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
           class="hud-btn"
           [class.active]="freeMode"
           (click)="toggleFreeMode.emit()"
-          title="Alternar Modo Livre (acesso a todas as máquinas)"
+          title="Alternar Modo Livre"
           data-testid="hud-freemode-btn"
         >
-          {{ freeMode ? 'Modo Livre: ON' : 'Modo Livre' }}
+          {{ freeMode ? 'Livre: ON' : 'Modo Livre' }}
         </button>
 
         <button
           type="button"
           class="hud-btn"
           (click)="openApiReport.emit()"
-          title="Abrir Relatório de Fases salvo na API (H2)"
+          title="Relatório API (H2)"
           data-testid="hud-api-report-btn"
         >
-          Relatório API
+          API
         </button>
 
         <button
           type="button"
           class="hud-btn"
           (click)="openReport.emit()"
-          title="Abrir Auditoria da Sessão"
+          title="Auditoria da Sessão"
           data-testid="hud-report-btn"
         >
           Auditoria
@@ -122,7 +137,7 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
           type="button"
           class="hud-btn"
           (click)="restart.emit()"
-          title="Reiniciar Operação"
+          title="Reiniciar"
           data-testid="hud-restart-btn"
         >
           Reiniciar
@@ -148,30 +163,42 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
 
     <footer class="hud-bottom">
       <div class="controls-hint">
-        <span><kbd>A</kbd><kbd>D</kbd> ou <kbd>←</kbd><kbd>→</kbd> Mover</span>
+        <span><kbd>A</kbd><kbd>D</kbd> Mover</span>
         <span><kbd>Espaço</kbd> Pular</span>
         <span><kbd>Shift</kbd> Dash</span>
-        <span><kbd>E</kbd> Acessar Máquina</span>
-        <span><kbd>ESC</kbd> Menu</span>
+        <span><kbd>E</kbd> Máquina</span>
+        <span><kbd>L</kbd> Loja</span>
       </div>
 
-      @if (nearbyExhibit) {
+      <div class="bottom-actions">
         <button
           type="button"
-          class="nearby-action"
-          (click)="interact.emit()"
-          data-testid="hud-interact-btn"
+          class="lobby-shop-cta"
+          [class.has-points]="availableKnowledgePoints >= 100"
+          (click)="openSkillLab.emit()"
+          data-testid="lobby-shop-btn"
         >
-          <span class="nearby-key">E</span>
-          <span class="nearby-label">
-            Acessar {{ nearbyExhibit.year }}
+          <span class="shop-key">L</span>
+          <span class="shop-copy">
+            <strong>Loja de Habilidades</strong>
+            <span class="shop-pts">{{ availableKnowledgePoints }} PTS</span>
           </span>
         </button>
-      } @else {
-        <div class="exploration-tip">
-          Caminhe pela Sala das 5 Máquinas e estabilize cada terminal cronológico
-        </div>
-      }
+
+        @if (nearbyExhibit) {
+          <button
+            type="button"
+            class="nearby-action"
+            (click)="interact.emit()"
+            data-testid="hud-interact-btn"
+          >
+            <span class="nearby-key">E</span>
+            <span class="nearby-label">
+              Acessar {{ nearbyExhibit.year }}
+            </span>
+          </button>
+        }
+      </div>
     </footer>
   `,
   styles: [
@@ -198,10 +225,26 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       }
 
       .era-identity {
-        padding: 5px 10px 5px 7px;
+        padding: 4px 10px 4px 6px;
         background: rgba(12, 18, 24, 0.88);
         border: 1px solid var(--ce-border);
         backdrop-filter: blur(6px);
+      }
+
+      .brand-mark-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px;
+        background: transparent;
+        border: 1px solid transparent;
+        cursor: pointer;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+
+      .brand-mark-btn:hover {
+        border-color: rgba(232, 168, 73, 0.55);
+        background: rgba(232, 168, 73, 0.08);
       }
 
       .profile-trigger {
@@ -223,8 +266,8 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
 
       .hud-avatar-wrap {
         display: block;
-        width: 34px;
-        height: 34px;
+        width: 30px;
+        height: 30px;
         flex-shrink: 0;
         border: 1px solid rgba(56, 229, 140, 0.55);
         background: #090e14;
@@ -251,14 +294,19 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         letter-spacing: 0.08em;
         text-transform: uppercase;
         color: var(--ce-text-secondary);
+        white-space: nowrap;
       }
 
       .era-code {
         font-family: var(--ce-font-mono);
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 700;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.06em;
         color: var(--ce-phosphor);
+        white-space: nowrap;
+        max-width: 132px;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .divider {
@@ -383,14 +431,26 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
       }
 
       .hud-btn.skills-btn {
-        border-color: rgba(232, 168, 73, 0.55);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-color: rgba(232, 168, 73, 0.65);
         color: var(--ce-amber);
+        font-weight: 700;
       }
 
       .hud-btn.skills-btn.has-points {
         border-color: var(--ce-amber);
-        background: rgba(34, 26, 12, 0.92);
-        box-shadow: 0 0 12px rgba(232, 168, 73, 0.22);
+        background: rgba(34, 26, 12, 0.94);
+        box-shadow: 0 0 14px rgba(232, 168, 73, 0.28);
+      }
+
+      .shop-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ce-phosphor);
+        box-shadow: 0 0 8px var(--ce-phosphor);
       }
 
       .hud-btn.skills-btn:hover {
@@ -447,6 +507,68 @@ import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.m
         color: var(--ce-text-primary);
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid rgba(255, 255, 255, 0.22);
+      }
+
+      .bottom-actions {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .lobby-shop-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 14px;
+        background: rgba(22, 18, 12, 0.94);
+        border: 1px solid rgba(232, 168, 73, 0.72);
+        color: var(--ce-text-primary);
+        font-size: 12.5px;
+        cursor: pointer;
+        transition: border-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+      }
+
+      .lobby-shop-cta.has-points {
+        border-color: var(--ce-amber);
+        box-shadow: 0 0 18px rgba(232, 168, 73, 0.28);
+      }
+
+      .lobby-shop-cta:hover {
+        border-color: var(--ce-phosphor);
+        box-shadow: 0 0 20px rgba(56, 229, 140, 0.28);
+        transform: translateY(-1px);
+      }
+
+      .shop-key {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        background: var(--ce-amber);
+        color: #081014;
+        font-family: var(--ce-font-mono);
+        font-size: 12px;
+        font-weight: 800;
+      }
+
+      .shop-copy {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .shop-copy strong {
+        font-weight: 700;
+        color: var(--ce-text-primary);
+      }
+
+      .shop-pts {
+        font-family: var(--ce-font-mono);
+        font-size: 11.5px;
+        font-weight: 800;
+        color: var(--ce-amber);
       }
 
       .nearby-action {

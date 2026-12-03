@@ -1,9 +1,11 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debrief';
+import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component';
 
 @Component({
   selector: 'app-arena-pause-modal',
   standalone: true,
+  imports: [SentinelLogoComponent],
   template: `
     <section
       class="pause-backdrop"
@@ -14,14 +16,18 @@ import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debr
     >
       <div class="pause-card" [class.confirming]="confirmingExit">
         @if (!confirmingExit) {
-          <div class="pause-eyebrow">
-            <span class="pause-dot"></span>
-            <span>SIMULAÇÃO PAUSADA · CRONÔMETRO CONGELADO</span>
-          </div>
-
-          <h2 class="pause-title">Jogo Pausado</h2>
+          <header class="pause-brand-header">
+            <app-sentinel-logo [size]="48" variant="badge" />
+            <div class="pause-brand-copy">
+              <div class="pause-eyebrow">
+                <span class="pause-dot"></span>
+                <span>PAUSADO</span>
+              </div>
+              <h2 class="pause-title">Jogo Pausado</h2>
+            </div>
+          </header>
           <p class="pause-subtitle">
-            <strong>{{ mission.title }}</strong> — {{ mission.genreTag }}
+            <strong>{{ mission.title }}</strong>
           </p>
 
           <div class="pause-actions">
@@ -31,7 +37,7 @@ import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debr
               (click)="resume.emit()"
               data-testid="pause-resume-btn"
             >
-              Continuar Missão (ESC)
+              Continuar (ESC)
             </button>
 
             <div class="secondary-row">
@@ -41,7 +47,7 @@ import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debr
                 (click)="restart.emit()"
                 data-testid="pause-restart-btn"
               >
-                Reiniciar Rodada (R)
+                Reiniciar (R)
               </button>
               <button
                 type="button"
@@ -49,7 +55,7 @@ import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debr
                 (click)="toggleAudio.emit()"
                 data-testid="pause-audio-btn"
               >
-                {{ audioMuted ? 'Áudio Synth: Mudo' : 'Áudio Synth: ON' }}
+                {{ audioMuted ? 'Som: Mudo' : 'Som: ON' }}
               </button>
             </div>
 
@@ -61,23 +67,19 @@ import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debr
               (click)="confirmingExit = true"
               data-testid="pause-request-exit-btn"
             >
-              Sair para a Sala das 5 Máquinas
+              Sair para o Lobby
             </button>
           </div>
         } @else {
           <div class="warning-badge" data-testid="pause-loss-warning">
-            AVISO · PERDA DE PROGRESSO
+            PERDA DE PROGRESSO
           </div>
 
-          <h2 class="pause-title">Sair para a Sala das 5 Máquinas?</h2>
+          <h2 class="pause-title">Sair desta missão?</h2>
 
           <div class="warning-box">
             <p>
-              Ao sair agora, <strong>todo o progresso atual desta rodada será perdido</strong>
-              e a missão não será contabilizada como concluída.
-            </p>
-            <p class="warning-sub">
-              Você retornará imediatamente à Sala das 5 Máquinas para explorar ou tentar novamente quando quiser.
+              <strong>O progresso desta rodada será perdido</strong> e a missão não será concluída.
             </p>
           </div>
 
@@ -88,7 +90,7 @@ import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debr
               (click)="confirmingExit = false"
               data-testid="pause-cancel-exit-btn"
             >
-              Voltar ao Menu de Pausa
+              Voltar
             </button>
             <button
               type="button"
@@ -96,7 +98,7 @@ import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debr
               (click)="confirmExitToHub.emit()"
               data-testid="pause-confirm-exit-btn"
             >
-              Sim, sair e perder progresso
+              Sair e perder progresso
             </button>
           </div>
         }
@@ -115,6 +117,17 @@ import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debr
         padding: 24px;
         background: rgba(6, 10, 14, 0.78);
         backdrop-filter: blur(7px);
+      }
+
+      .pause-brand-header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 6px;
+      }
+
+      .pause-brand-copy {
+        min-width: 0;
       }
 
       .pause-card {

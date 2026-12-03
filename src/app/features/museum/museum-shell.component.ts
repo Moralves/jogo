@@ -43,6 +43,7 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
           [initialFreeMode]="state.freeMode()"
           (characterChange)="state.selectCharacter($event)"
           (start)="state.startJourney($event.playerName, $event.characterId, $event.freeMode)"
+          (openSkillLab)="state.openSkillLab()"
           (openApiReport)="state.openApiReportMenu()"
           (toggleFullscreen)="toggleFullscreen()"
         />
@@ -238,6 +239,22 @@ export class MuseumShellComponent {
   handleKeydown(event: KeyboardEvent): void {
     const current = this.state.screen();
 
+    // Global L key shortcut to toggle Skill Shop in the 2D Lobby
+    if (
+      (event.key === 'l' || event.key === 'L') &&
+      current === 'exploring' &&
+      !this.state.apiReportOpen() &&
+      !(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
+    ) {
+      event.preventDefault();
+      if (this.state.skillLabOpen()) {
+        this.state.closeSkillLab();
+      } else {
+        this.state.openSkillLab();
+      }
+      return;
+    }
+
     // Global P key shortcut to pause/resume inside any 2D Arena
     if (
       (event.key === 'p' || event.key === 'P') &&
@@ -307,7 +324,7 @@ export class MuseumShellComponent {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `cyber-era-audit-${Date.now()}.json`;
+    link.download = `operacao-sentinela-audit-${Date.now()}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }

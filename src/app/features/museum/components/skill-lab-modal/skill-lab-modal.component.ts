@@ -7,10 +7,12 @@ import {
   SkillId,
   TravelerRankInfo,
 } from '../../../../domain/models/skill.models';
+import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component';
 
 @Component({
   selector: 'app-skill-lab-modal',
   standalone: true,
+  imports: [SentinelLogoComponent],
   template: `
     <div
       class="lab-backdrop"
@@ -22,20 +24,21 @@ import {
       <section class="lab-shell">
         <header class="lab-header">
           <div class="traveler-profile">
+            <app-sentinel-logo [size]="38" variant="badge" />
             <div class="avatar-frame">
               <img
                 [src]="character.portraitPath"
                 [alt]="character.portraitAlt"
-                width="54"
-                height="54"
+                width="48"
+                height="48"
               />
             </div>
             <div class="traveler-meta">
-              <span class="lab-kicker">LABORATÓRIO DO VIAJANTE TEMPORAL · CONHECIMENTO SOC</span>
-              <h2>{{ analyst.nickname }} · {{ character.displayName }}</h2>
+              <span class="lab-kicker">LOJA DE HABILIDADES · SOC</span>
+              <h2>{{ analyst.nickname || 'Analista SOC' }}</h2>
               <div class="rank-row">
                 <span class="rank-pill" data-testid="skill-traveler-rank">
-                  NÍVEL {{ rank.tier }} · {{ rank.title }}
+                  NV {{ rank.tier }} · {{ rank.title }}
                 </span>
                 <span class="rank-hint">{{ rank.nextGoalHint }}</span>
               </div>
@@ -44,14 +47,14 @@ import {
 
           <div class="header-right">
             <div class="points-wallet">
-              <span class="wallet-label">PONTOS DE CONHECIMENTO</span>
+              <span class="wallet-label">SALDO</span>
               <strong class="wallet-value" data-testid="skill-available-points">
                 {{ availablePoints }} PTS
               </strong>
               @if (freeMode) {
-                <span class="wallet-sub">Inclui +300 PTS de demonstração (Modo Livre)</span>
+                <span class="wallet-sub">Modo Livre (+300 PTS)</span>
               } @else {
-                <span class="wallet-sub">Total obtido: {{ earnedScore }} PTS · Investido: {{ spentPoints }} PTS</span>
+                <span class="wallet-sub">Ganhos: {{ earnedScore }} · Gastos: {{ spentPoints }}</span>
               }
             </div>
             <button
@@ -60,30 +63,30 @@ import {
               (click)="close.emit()"
               data-testid="skill-lab-close-btn"
             >
-              Fechar (ESC)
+              ESC · Fechar
             </button>
           </div>
         </header>
 
-        <div class="modifiers-strip" aria-label="Modificadores Ativos">
+        <div class="modifiers-strip" aria-label="Bônus Ativos">
           <div class="mod-chip" [class.boosted]="modifiers.speedMultiplier > 1">
-            <span>VELOCIDADE</span>
+            <span>VEL</span>
             <strong>{{ modifiers.speedMultiplier }}x</strong>
           </div>
           <div class="mod-chip" [class.boosted]="modifiers.extraTimeSec > 0">
-            <span>TEMPO EXTRA</span>
+            <span>TEMPO</span>
             <strong>+{{ modifiers.extraTimeSec }}s</strong>
           </div>
           <div class="mod-chip" [class.boosted]="modifiers.pulseRadiusMultiplier > 1">
-            <span>ALCANCE PULSO</span>
+            <span>ALCANCE</span>
             <strong>{{ modifiers.pulseRadiusMultiplier }}x</strong>
           </div>
           <div class="mod-chip" [class.boosted]="modifiers.extraShieldCharges > 0">
-            <span>ESCUDO AEGIS</span>
+            <span>ESCUDO</span>
             <strong>+{{ modifiers.extraShieldCharges }}</strong>
           </div>
           <div class="mod-chip" [class.boosted]="modifiers.scoreMultiplier > 1">
-            <span>CONHECIMENTO</span>
+            <span>PONTOS</span>
             <strong>{{ modifiers.scoreMultiplier }}x</strong>
           </div>
         </div>
@@ -108,14 +111,14 @@ import {
               </div>
 
               <p class="skill-desc">{{ skill.shortEffect }}</p>
-              <p class="skill-history">{{ skill.historicalInspiration }}</p>
+              <span class="skill-history">{{ skill.historicalInspiration }}</span>
 
               <div class="card-footer">
                 <span class="skill-cost">
                   @if (isUnlocked(skill.id)) {
-                    HABILIDADE EQUIPADA
+                    EQUIPADA
                   } @else {
-                    CUSTO: {{ skill.costPoints }} PTS
+                    {{ skill.costPoints }} PTS
                   }
                 </span>
 

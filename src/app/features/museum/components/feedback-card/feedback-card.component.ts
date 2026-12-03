@@ -24,22 +24,22 @@ import { FeedbackCardData } from '../../../../domain/models/machine.models';
           </div>
         </header>
 
-        <!-- BLOCO 2: O Que Aconteceu na Prática -->
+        <!-- BLOCO 2: Resultado -->
         <section class="info-block">
-          <h4 class="block-label">O QUE ACONTECEU NA PRÁTICA</h4>
+          <h4 class="block-label">RESUMO DA RODADA</h4>
           <p class="block-text" data-testid="feedback-practical">{{ feedback.whatHappened }}</p>
         </section>
 
-        <!-- BLOCO 3: Contexto Histórico & Impacto -->
+        <!-- BLOCO 3: Lição Histórica -->
         <section class="info-block context-block">
-          <h4 class="block-label">CONTEXTO HISTÓRICO &amp; IMPACTO</h4>
+          <h4 class="block-label">LIÇÃO DA ERA</h4>
           <p class="block-text" data-testid="feedback-history">{{ feedback.historicalContext }}</p>
         </section>
 
-        <!-- BLOCO 4: Referência de Estudo -->
+        <!-- BLOCO 4: Fonte -->
         <footer class="reference-block">
           <div class="ref-content">
-            <span class="ref-label">REFERÊNCIA DE ESTUDO</span>
+            <span class="ref-label">FONTE</span>
             <strong class="ref-title">{{ feedback.studyReference.label }}</strong>
             <span class="ref-source">
               {{ feedback.studyReference.institution }} · {{ feedback.studyReference.reference }}
@@ -54,7 +54,7 @@ import { FeedbackCardData } from '../../../../domain/models/machine.models';
                 (click)="replayAction.emit()"
                 data-testid="feedback-replay-btn"
               >
-                Jogar Novamente
+                Jogar de Novo
               </button>
             }
 

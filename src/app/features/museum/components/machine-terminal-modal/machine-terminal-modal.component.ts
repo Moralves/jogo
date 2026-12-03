@@ -106,14 +106,11 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
 
             <div class="sidebar-brazil-note">
               <span class="note-stripe"></span>
-              <p>
-                Cada era reúne <strong>1 Arena Mundial</strong> e <strong>1 Arena Brasil</strong>
-                em Phaser 2D para estabilizar o terminal.
-              </p>
+              <p>Conclua <strong>Mundo</strong> e <strong>Brasil</strong> para estabilizar a era.</p>
             </div>
           </aside>
 
-          <!-- RIGHT PANEL: HISTORICAL STUDY + GAMEPLAY TUTORIAL + PLAY CTA -->
+          <!-- RIGHT PANEL: HISTORICAL STUDY + MISSION + PLAY CTA -->
           <div #studyPanel class="study-panel">
             <article
               class="study-content"
@@ -124,7 +121,7 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
                 <div class="hero-tags">
                   @if (activePrototype.region === 'brazil') {
                     <span class="hero-tag brazil-flag-tag" data-testid="brazil-arena-badge">
-                      CONEXÃO BRASIL · ARENA 2D
+                      CONEXÃO BRASIL
                     </span>
                   }
                   <span class="hero-tag genre">{{ activePrototype.genreTag }}</span>
@@ -134,14 +131,10 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
                 <p class="proto-pitch">{{ activePrototype.shortPitch }}</p>
               </div>
 
-              <!-- BLOCO 1: HORA DO ESTUDO (MOMENTO HISTÓRICO) -->
+              <!-- BLOCO 1: CONTEXTO HISTÓRICO -->
               <section class="study-block history">
                 <span class="block-eyebrow">
-                  {{
-                    activePrototype.region === 'brazil'
-                      ? '1 · CONTEXTO HISTÓRICO NO BRASIL'
-                      : '1 · HORA DO ESTUDO — MOMENTO HISTÓRICO DA ERA'
-                  }}
+                  {{ activePrototype.region === 'brazil' ? 'MARCO BRASIL' : 'CONTEXTO HISTÓRICO' }}
                 </span>
                 <p>{{ activePrototype.historicalMoment }}</p>
                 <div class="source-strip">
@@ -149,39 +142,29 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
                 </div>
               </section>
 
-              <!-- BLOCO 2: CONEXÃO ENTRE A ERA E A MECÂNICA -->
-              <section class="study-block connection">
-                <span class="block-eyebrow">2 · POR QUE ESTA MECÂNICA REPRESENTA A ERA</span>
-                <p>{{ activePrototype.whyItFitsEra }}</p>
-              </section>
-
-              <!-- BLOCO 3: TUTORIAL EDUCATIVO ANTES DE JOGAR -->
+              <!-- BLOCO 2: OBJETIVO & CONTROLES -->
               <section class="tutorial-section">
-                <span class="block-eyebrow">3 · TUTORIAL DE JOGABILIDADE (LEIA ANTES DE JOGAR)</span>
+                <span class="block-eyebrow">MISSÃO</span>
                 <div class="rules-grid">
                   <div class="rule-card win">
-                    <span class="rule-label">OBJETIVO (COMO VENCER)</span>
+                    <span class="rule-label">VENCER</span>
                     <p>{{ activePrototype.howToWin }}</p>
                   </div>
                   <div class="rule-card fail">
-                    <span class="rule-label">ATENÇÃO (CONDIÇÃO DE DERROTA)</span>
+                    <span class="rule-label">EVITAR</span>
                     <p>{{ activePrototype.howToFail }}</p>
                   </div>
                 </div>
                 <div class="controls-bar">
-                  <span class="ctrl-label">CONTROLES:</span>
-                  <code>{{ activePrototype.controls }} · R Reiniciar · ESC Voltar</code>
+                  <span class="ctrl-label">CONTROLES</span>
+                  <code>{{ activePrototype.controls }} · P Pausar · R Reiniciar</code>
                 </div>
               </section>
 
               <!-- BOTÃO DE INÍCIO -->
               <footer class="study-footer">
                 <span class="footer-note">
-                  {{
-                    activePrototype.region === 'brazil'
-                      ? 'Estilização exclusiva Brasil · 60 FPS com Roberto ou Carla'
-                      : 'Arena 2D em 60 FPS com seu personagem · Áudio synth retrô integrado'
-                  }}
+                  {{ activePrototype.region === 'brazil' ? 'Arena Brasil · 60 FPS' : 'Arena 2D · 60 FPS' }}
                 </span>
                 <button
                   type="button"
@@ -190,11 +173,7 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
                   (click)="launchArena.emit(activePrototype.id)"
                   data-testid="launch-arena-btn"
                 >
-                  {{
-                    activePrototype.region === 'brazil'
-                      ? 'Iniciar Missão Brasil (Arena 2D)'
-                      : 'Iniciar Missão (Arena 2D)'
-                  }}
+                  {{ activePrototype.region === 'brazil' ? 'Jogar Missão Brasil' : 'Jogar Missão' }}
                 </button>
               </footer>
             </article>

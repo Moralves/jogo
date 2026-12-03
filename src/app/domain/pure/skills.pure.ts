@@ -96,26 +96,26 @@ export function computeTravelerRank(
     return {
       title: 'Guardião das 5 Eras',
       tier: 4,
-      nextGoalHint: 'Maestria máxima alcançada em todo o acervo temporal.',
+      nextGoalHint: 'Todas as habilidades dominadas.',
     };
   }
   if (unlockedCount >= 3) {
     return {
       title: 'Analista Temporal SOC',
       tier: 3,
-      nextGoalHint: `Desbloqueie ${totalSkillsCount - unlockedCount} habilidade(s) restante(s) para atingir Guardião das 5 Eras.`,
+      nextGoalHint: `Faltam ${totalSkillsCount - unlockedCount} para o nível máximo.`,
     };
   }
   if (unlockedCount >= 1 || earnedScore >= 200) {
     return {
       title: 'Viajante das Eras',
       tier: 2,
-      nextGoalHint: 'Domine 3 habilidades de conhecimento para alcançar Analista Temporal SOC.',
+      nextGoalHint: 'Desbloqueie 3 habilidades para Nível 3.',
     };
   }
   return {
     title: 'Visitante Cronológico',
     tier: 1,
-    nextGoalHint: 'Conclua missões nas máquinas ou use pontos de conhecimento para desbloquear sua 1ª habilidade.',
+    nextGoalHint: 'Gaste pontos para evoluir seu personagem.',
   };
 }

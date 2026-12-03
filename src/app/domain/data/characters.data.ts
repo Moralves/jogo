@@ -5,10 +5,10 @@ export const DEFAULT_CHARACTER_ID: CharacterId = 'male';
 export const CHARACTERS_DATA: readonly CharacterDefinition[] = [
   {
     id: 'male',
-    displayName: 'Roberto',
-    label: 'Roberto',
+    displayName: 'Analista SOC',
+    label: 'Personagem 1',
     roleLabel: 'Analista SOC',
-    portraitAlt: 'Retrato em pixel art do personagem Roberto, analista do museu CYBER ERA',
+    portraitAlt: 'Retrato em pixel art do personagem analista 1 da Operação Sentinela',
     textureKey: 'player-visitor',
     sheetPath: 'assets/characters/visitor-sheet.png',
     portraitPath: 'assets/characters/portrait-male.png',
@@ -18,10 +18,10 @@ export const CHARACTERS_DATA: readonly CharacterDefinition[] = [
   },
   {
     id: 'female',
-    displayName: 'Carla',
-    label: 'Carla',
+    displayName: 'Analista SOC',
+    label: 'Personagem 2',
     roleLabel: 'Analista SOC',
-    portraitAlt: 'Retrato em pixel art da personagem Carla, analista do museu CYBER ERA',
+    portraitAlt: 'Retrato em pixel art do personagem analista 2 da Operação Sentinela',
     textureKey: 'player-visitor-female',
     sheetPath: 'assets/characters/visitor-female-sheet.png',
     portraitPath: 'assets/characters/portrait-female.png',

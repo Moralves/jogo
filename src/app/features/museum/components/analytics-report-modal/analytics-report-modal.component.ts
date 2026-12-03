@@ -4,10 +4,12 @@ import {
   ApiAnalyticsReport,
 } from '../../../../core/services/analytics-api.service';
 import { MACHINES_DATA } from '../../../../domain/data/machines.data';
+import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component';
 
 @Component({
   selector: 'app-analytics-report-modal',
   standalone: true,
+  imports: [SentinelLogoComponent],
   template: `
     <section
       class="report-backdrop"
@@ -18,9 +20,12 @@ import { MACHINES_DATA } from '../../../../domain/data/machines.data';
     >
       <div class="report-window">
         <header class="report-header">
-          <div>
-            <span class="eyebrow">ANALYTICS API · SPRING BOOT + H2</span>
-            <h2>Relatório de Atividades por Fase</h2>
+          <div class="report-brand">
+            <app-sentinel-logo [size]="38" variant="badge" />
+            <div>
+              <span class="eyebrow">OPERAÇÃO SENTINELA · ANALYTICS H2</span>
+              <h2>Relatório de Atividades por Fase</h2>
+            </div>
           </div>
 
           <div class="header-actions">
@@ -184,9 +189,15 @@ import { MACHINES_DATA } from '../../../../domain/data/machines.data';
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 14px;
-        padding: 18px 24px;
+        padding: 16px 24px;
         background: rgba(10, 14, 18, 0.9);
         border-bottom: 1px solid var(--ce-border);
+      }
+
+      .report-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
       }
 
       .eyebrow {

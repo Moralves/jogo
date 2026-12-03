@@ -2,10 +2,12 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { getCharacterDefinition } from '../../../../domain/data/characters.data';
 import { CharacterDefinition } from '../../../../domain/models/character.models';
 import { AuditReportSummary } from '../../../../domain/models/machine.models';
+import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component';
 
 @Component({
   selector: 'app-era-complete-overlay',
   standalone: true,
+  imports: [SentinelLogoComponent],
   template: `
     <section
       class="complete-overlay"
@@ -16,9 +18,12 @@ import { AuditReportSummary } from '../../../../domain/models/machine.models';
     >
       <div class="complete-card">
         <header class="report-header">
-          <div>
-            <div class="complete-tag">RELATÓRIO FINAL DE AUDITORIA · SOC / CSIRT</div>
-            <h2 class="complete-title">Núcleo Histórico do Museu da Computação</h2>
+          <div class="report-brand">
+            <app-sentinel-logo [size]="52" variant="badge" />
+            <div>
+              <div class="complete-tag">OPERAÇÃO SENTINELA · RELATÓRIO FINAL DE AUDITORIA</div>
+              <h2 class="complete-title">Protegendo sistemas do passado ao presente</h2>
+            </div>
           </div>
           <div class="analyst-pill">
             <img
@@ -31,8 +36,8 @@ import { AuditReportSummary } from '../../../../domain/models/machine.models';
             />
             <div class="analyst-pill-text">
               <span>ANALISTA: <strong>{{ report.analyst.nickname }}</strong></span>
-              <span class="analyst-character-label" data-testid="audit-character-name">
-                {{ analystCharacter.displayName }} · {{ analystCharacter.roleLabel }}
+              <span class="analyst-character-label" data-testid="audit-character-role">
+                {{ analystCharacter.roleLabel }}
               </span>
             </div>
           </div>
@@ -143,10 +148,16 @@ import { AuditReportSummary } from '../../../../domain/models/machine.models';
 
       .report-header {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 16px;
         margin-bottom: 14px;
+      }
+
+      .report-brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
       }
 
       .complete-tag {

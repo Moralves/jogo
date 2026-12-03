@@ -7,13 +7,11 @@ export const CHRONO_SKILLS_DATA: readonly ChronoSkillDefinition[] = [
     id: 'chrono-overclock',
     code: 'HAB-01',
     title: 'Overclock Neural',
-    eraOrigin: 'Era 02 · Mainframes (1960s)',
+    eraOrigin: 'Era 02 · 1960s',
     costPoints: 100,
-    effectBadge: '+16% VELOCIDADE',
-    shortEffect:
-      'Acelera Roberto e Carla em +16% tanto na Sala das 5 Máquinas quanto em todas as 10 Arenas 2D.',
-    historicalInspiration:
-      'Inspirado no escalonamento eficiente de ciclos de CPU nos mainframes time-sharing CTSS.',
+    effectBadge: '+16% VEL',
+    shortEffect: 'Movimento mais rápido no Lobby e nas Arenas.',
+    historicalInspiration: 'Ref: Time-sharing CTSS',
     accentHex: '#38E58C',
     contribution: {
       speedBonusRatio: 0.16,
@@ -22,14 +20,12 @@ export const CHRONO_SKILLS_DATA: readonly ChronoSkillDefinition[] = [
   {
     id: 'chrono-dilation',
     code: 'HAB-02',
-    title: 'Sincronia Temporal NTP',
-    eraOrigin: 'Era 03 · ARPANET & RNP (1970–1990)',
+    title: 'Sincronia NTP',
+    eraOrigin: 'Era 03 · 1970–90',
     costPoints: 120,
-    effectBadge: '+8s DE MISSÃO',
-    shortEffect:
-      'Adiciona +8 segundos extras ao relógio operacional de todas as arenas cronológicas.',
-    historicalInspiration:
-      'Baseado no Network Time Protocol (RFC 958), essencial para sincronizar logs e respostas SOC.',
+    effectBadge: '+8s TEMPO',
+    shortEffect: '+8s extras no relógio de todas as arenas.',
+    historicalInspiration: 'Ref: Protocolo NTP (RFC 958)',
     accentHex: '#4FC3F7',
     contribution: {
       extraTimeSec: 8,
@@ -38,14 +34,12 @@ export const CHRONO_SKILLS_DATA: readonly ChronoSkillDefinition[] = [
   {
     id: 'quantum-firewall',
     code: 'HAB-03',
-    title: 'Ressonância de Pulso',
-    eraOrigin: 'Era 04 · Internet & CERT.br (1990–2010)',
+    title: 'Ressonância DPI',
+    eraOrigin: 'Era 04 · 1990–2010',
     costPoints: 140,
     effectBadge: '+28% ALCANCE',
-    shortEffect:
-      'Expande em +28% o alcance dos pulsos EDR, Bounds-Check, Dash RNP e bloqueios cautelares MED.',
-    historicalInspiration:
-      'Reflete a evolução da inspeção profunda de pacotes (DPI) e resposta coordenada a incidentes.',
+    shortEffect: 'Amplia pulsos EDR, Bounds-Check e cortes MED.',
+    historicalInspiration: 'Ref: Inspeção DPI · CERT.br',
     accentHex: '#E8A849',
     contribution: {
       pulseRadiusBonusRatio: 0.28,
@@ -54,14 +48,12 @@ export const CHRONO_SKILLS_DATA: readonly ChronoSkillDefinition[] = [
   {
     id: 'zero-trust-aegis',
     code: 'HAB-04',
-    title: 'Escudo Aegis Zero Trust',
-    eraOrigin: 'Era 05 · Zero Trust & LGPD (2010+)',
+    title: 'Escudo Zero Trust',
+    eraOrigin: 'Era 05 · 2010+',
     costPoints: 160,
-    effectBadge: '+1 ESCUDO EXTRA',
-    shortEffect:
-      'Concede +1 carga adicional de escudo/integridade ao iniciar arenas de defesa e contenção.',
-    historicalInspiration:
-      'Aplica a arquitetura NIST SP 800-207: contenção por camadas para impedir comprometimento único.',
+    effectBadge: '+1 ESCUDO',
+    shortEffect: '+1 escudo extra ao iniciar arenas de defesa.',
+    historicalInspiration: 'Ref: NIST SP 800-207',
     accentHex: '#2DE085',
     contribution: {
       extraShieldCharges: 1,
@@ -71,13 +63,11 @@ export const CHRONO_SKILLS_DATA: readonly ChronoSkillDefinition[] = [
     id: 'mastery-cipher',
     code: 'HAB-05',
     title: 'Cifra de Maestria',
-    eraOrigin: 'Era 01 · Bletchley & Itamaraty (< 1950)',
+    eraOrigin: 'Era 01 · < 1950',
     costPoints: 180,
-    effectBadge: 'COMBO x2 · +25% PTS',
-    shortEffect:
-      'Inicia cada arena com COMBO x2 ativo e multiplica em +25% os Pontos de Conhecimento conquistados.',
-    historicalInspiration:
-      'Baseado na criptoanálise estrutural que multiplica o ganho de inteligência a cada padrão dominado.',
+    effectBadge: 'x2 · +25% PTS',
+    shortEffect: 'Inicia em Combo x2 com +25% pontos.',
+    historicalInspiration: 'Ref: Criptoanálise · Bletchley',
     accentHex: '#F2B84B',
     contribution: {
       startingCombo: 2,
