@@ -2,7 +2,7 @@
   "name": "cyber-era-museum",
   "version": "0.1.0",
   "private": true,
-  "description": "CYBER ERA — Interactive Cybersecurity Museum (Angular + Phaser 3)",
+  "description": "Operação Sentinela — Protegendo sistemas do passado ao presente (Angular + Phaser 3)",
   "scripts": {
     "ng": "ng",
     "start": "ng serve --port 4200",
@@ -10,6 +10,7 @@
     "watch": "ng build --watch --configuration development",
     "assets:build": "node scripts/build-assets.mjs",
     "assets:characters": "node scripts/build-characters.mjs",
+    "assets:logo": "node scripts/build-logo.mjs",
     "test:unit": "tsc -p tsconfig.unit.json && node --test dist/unit-tests/tests/unit/characters.spec.js dist/unit-tests/tests/unit/crypto-and-scoring.spec.js dist/unit-tests/tests/unit/machine-one-minigames.spec.js dist/unit-tests/tests/unit/machines-two-to-five.spec.js dist/unit-tests/tests/unit/memory-grid.spec.js dist/unit-tests/tests/unit/memory-bot-ai.spec.js dist/unit-tests/tests/unit/skills.spec.js",
     "test:e2e": "playwright test"
   },
