@@ -35,7 +35,8 @@ Status: `[x]` Concluído · `[-]` Em andamento · `[ ]` Pendente.
 | M2-08 | P1 | MEMORY.IO 2.0 (grade `24×13`, flood-fill puro, 3 bots com personalidades e IA tática) + Pausa Global (`P` / `ESC`) com confirmação de perda de progresso ao sair para a Sala das Máquinas | `[x]` | Regras de eliminação corrigidas e testadas em `memory-grid.spec.ts` + `memory-bot-ai.spec.ts`; modal `ArenaPauseModalComponent` validado em E2E |
 | M2-09 | P1 | Refinamento HD v3 dos sprites Roberto/Carla + atmosfera cinematográfica nas 10 arenas + Laboratório do Viajante Temporal (Loja de Habilidades de Conhecimento entre eras) | `[x]` | Sprites HD v3, iluminação volumétrica/partículas/radar/pulsos ópticos nas arenas e 5 habilidades de conhecimento sincronizadas em Angular ↔ Phaser, validadas em `skills.spec.ts` + Playwright |
 | M2-10 | P1 | Animações dedicadas de Pulo & Matrix Dash (`SHIFT`) no Hub e em 9 arenas + áudio Web Audio futurista + limpeza arquitetural (remoção de 10 modos legados, `exhibit-modal` obsoleto, alocações por frame e `noUnusedLocals/Parameters`) | `[x]` | 16 frames HD (`idle/walk/jump/dash`) para Roberto e Carla, `world-eras.modes.ts` consolidado, `tsconfig` com checagem estrita de código ocioso, 100% unit + build + E2E verdes |
-| M2-11 | P2 | Avaliação heurística formal de Nielsen + refinamento final para apresentação | `[ ]` | Relatório IHC consolidado |
+| M2-11 | P1 | Identidade oficial **Operação Sentinela** em Pixel Art HD (`256×256` idle + glow pixel-locked + favicon `64×64`) com componente `<app-sentinel-logo>` animado (pisca/pulso GPU) integrado na Tela Inicial, HUD, Pausa, Relatório de Auditoria e Analytics | `[x]` | Pipeline `scripts/build-logo.mjs`, ativos registrados em `ASSET_REGISTRY.md`, zero erros HTTP/console e validação visual em Playwright |
+| M2-12 | P2 | Avaliação heurística formal de Nielsen + refinamento final para apresentação | `[ ]` | Relatório IHC consolidado |
 
 ---
 

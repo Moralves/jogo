@@ -11,3 +11,4 @@ raw-assets/
 Thumbs.db
 backend/target/
 backend/data/
+docs/*.pdf
