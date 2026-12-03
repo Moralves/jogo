@@ -91,8 +91,15 @@ test.describe('CYBER ERA — Fluxo Principal do Museu SOC & Reinício Limpo', ()
 
     await page.goto('/');
 
-    // 1. Start screen with player name validation and single canvas
+    // 1. Start screen with official brand/slogan, player name validation and single canvas
     await expect(page.getByTestId('start-screen')).toBeVisible();
+    await expect(page.getByTestId('brand-title')).toHaveText('OPERAÇÃO SENTINELA');
+    await expect(page.getByTestId('brand-slogan')).toHaveText(
+      'Protegendo sistemas do passado ao presente'
+    );
+    await expect(page).toHaveTitle(
+      'Operação Sentinela — Protegendo sistemas do passado ao presente'
+    );
     const startBtn = page.getByTestId('start-journey-btn');
     await expect(startBtn).toBeDisabled();
     await page.getByTestId('player-name-input').fill('Luiz Gustavo');

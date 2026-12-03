@@ -25,9 +25,9 @@ describe('Character Registry & Inclusive Profile Selection', () => {
     const female = getCharacterDefinition('female');
 
     assert.equal(male.id, 'male');
-    assert.equal(male.displayName, 'Roberto');
     assert.equal(female.id, 'female');
-    assert.equal(female.displayName, 'Carla');
+    assert.notEqual(male.displayName, 'Roberto');
+    assert.notEqual(female.displayName, 'Carla');
     assert.notEqual(male.textureKey, female.textureKey);
     assert.notEqual(male.sheetPath, female.sheetPath);
     assert.notEqual(male.portraitPath, female.portraitPath);

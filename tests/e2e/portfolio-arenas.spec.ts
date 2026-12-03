@@ -44,9 +44,11 @@ test.describe('CYBER ERA — Portfólio: 10 Arenas Phaser 2D + Pausa Global & Co
     await page.getByTestId('start-journey-btn').click();
     await expect(page.getByTestId('museum-hud')).toBeVisible();
 
-    // Validate Chrono-Traveler Knowledge Skill Lab (Free Mode 300 PTS -> unlock 2 real skills!)
+    // Validate Lobby Skill Shop CTA (Free Mode 300 PTS -> unlock 2 real skills!)
     await expect(page.getByTestId('hud-skills-btn')).toContainText('300 PTS');
-    await page.getByTestId('hud-skills-btn').click();
+    await expect(page.getByTestId('lobby-shop-btn')).toBeVisible();
+    await expect(page.getByTestId('lobby-shop-btn')).toContainText('300 PTS');
+    await page.getByTestId('lobby-shop-btn').click();
     await expect(page.getByTestId('skill-lab-modal')).toBeVisible();
     await expect(page.getByTestId('skill-available-points')).toHaveText('300 PTS');
     await page.screenshot({ path: 'tests/e2e/screenshots/22-skill-lab-modal.png' });

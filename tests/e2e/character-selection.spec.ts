@@ -91,8 +91,8 @@ test.describe('CYBER ERA — Seleção Inclusiva de Personagem (Masculino / Femi
     const femaleCard = page.getByTestId('character-option-female');
     await expect(maleCard).toBeVisible();
     await expect(femaleCard).toBeVisible();
-    await expect(maleCard).toContainText('Roberto');
-    await expect(femaleCard).toContainText('Carla');
+    await expect(maleCard).not.toContainText('Roberto');
+    await expect(femaleCard).not.toContainText('Carla');
     await expect(maleCard).not.toContainText('Masculino');
     await expect(femaleCard).not.toContainText('Feminino');
     await expect(maleCard).toHaveAttribute('aria-checked', 'true');
@@ -124,7 +124,6 @@ test.describe('CYBER ERA — Seleção Inclusiva de Personagem (Masculino / Femi
     await expect(page.getByTestId('start-screen')).toContainText('convocada');
 
     await page.getByTestId('player-name-input').fill('Ana Clara');
-    await expect(page.getByTestId('character-preview-name-female')).toHaveText('Ana Clara');
     await expect(startBtn).toBeEnabled({ timeout: 15_000 });
 
     const beforeStartSnap = await getDebugState(page);
@@ -140,7 +139,8 @@ test.describe('CYBER ERA — Seleção Inclusiva de Personagem (Masculino / Femi
     await expect(page.getByTestId('start-screen')).toBeHidden();
     await expect(page.getByTestId('museum-hud')).toBeVisible();
     await expect(page.getByTestId('hud-analyst-name')).toHaveText('Ana Clara');
-    await expect(page.getByTestId('hud-character-name')).toHaveText('Carla');
+    await expect(page.getByTestId('hud-character-role')).toHaveText('Analista SOC');
+    await expect(page.getByTestId('museum-hud')).not.toContainText('Carla');
     await expect(page.getByTestId('hud-character-avatar')).toHaveAttribute(
       'src',
       'assets/characters/portrait-female.png'
@@ -186,7 +186,8 @@ test.describe('CYBER ERA — Seleção Inclusiva de Personagem (Masculino / Femi
       'src',
       'assets/characters/portrait-female.png'
     );
-    await expect(page.getByTestId('audit-character-name')).toContainText('Carla');
+    await expect(page.getByTestId('audit-character-role')).toHaveText('Analista SOC');
+    await expect(page.getByTestId('era-complete-screen')).not.toContainText('Carla');
     await expect(page.getByTestId('era-complete-screen')).toContainText('Ana Clara');
     await page.screenshot({ path: 'tests/e2e/screenshots/09-audit-female-character.png' });
     await page.getByTestId('audit-back-hub-btn').click();
@@ -200,12 +201,12 @@ test.describe('CYBER ERA — Seleção Inclusiva de Personagem (Masculino / Femi
     await maleCard.click();
     await expect(maleCard).toHaveAttribute('aria-checked', 'true');
     await page.getByTestId('player-name-input').fill('Luiz Gustavo');
-    await expect(page.getByTestId('character-preview-name-male')).toHaveText('Luiz Gustavo');
     await startBtn.click();
 
     await expect(page.getByTestId('start-screen')).toBeHidden();
     await expect(page.getByTestId('hud-analyst-name')).toHaveText('Luiz Gustavo');
-    await expect(page.getByTestId('hud-character-name')).toHaveText('Roberto');
+    await expect(page.getByTestId('hud-character-role')).toHaveText('Analista SOC');
+    await expect(page.getByTestId('museum-hud')).not.toContainText('Roberto');
     await expect(page.getByTestId('hud-character-avatar')).toHaveAttribute(
       'src',
       'assets/characters/portrait-male.png'
