@@ -20,7 +20,6 @@ export class PlayerEntity {
   public readonly sprite: Phaser.GameObjects.Sprite;
   private readonly scene: Phaser.Scene;
   private readonly shadow: Phaser.GameObjects.Ellipse;
-  private readonly overclockAura: Phaser.GameObjects.Ellipse;
   private readonly overclockLabel: Phaser.GameObjects.Text;
   private readonly minX: number;
   private readonly maxX: number;
@@ -62,12 +61,6 @@ export class PlayerEntity {
       .ellipse(config.startX, config.floorY + 2, 74, 16, 0x05080b, 0.56)
       .setDepth(39);
 
-    this.overclockAura = scene.add
-      .ellipse(config.startX, config.floorY - 100, 92, 180, 0x38e58c, 0.06)
-      .setStrokeStyle(2, 0x38e58c, 0.7)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setDepth(39.2)
-      .setVisible(false);
     this.overclockLabel = scene.add
       .text(config.startX, config.floorY - 238, '', {
         fontFamily: '"Cascadia Code", Consolas, monospace',
@@ -109,7 +102,6 @@ export class PlayerEntity {
     this.speedMultiplier = Math.max(0.5, Math.min(2, multiplier));
     this.sprite.anims.timeScale = this.speedMultiplier;
     const active = this.speedMultiplier > 1;
-    this.overclockAura.setVisible(active);
     this.overclockLabel
       .setText(active ? `OVERCLOCK +${Math.round((this.speedMultiplier - 1) * 100)}% VEL` : '')
       .setVisible(active);
@@ -151,7 +143,7 @@ export class PlayerEntity {
     if (locked) {
       this.landImmediately();
       this.setIdle();
-      this.updateOverclockVisual();
+      this.updateOverclockLabel();
       return;
     }
 
@@ -226,7 +218,7 @@ export class PlayerEntity {
     }
 
     if (movedHorizontally && this.speedMultiplier > 1 && this.dashTimer <= 0 && this.overclockTrailTimer <= 0) {
-      this.overclockTrailTimer = 0.13;
+      this.overclockTrailTimer = 0.09;
       this.spawnOverclockTrail();
     }
 
@@ -267,7 +259,7 @@ export class PlayerEntity {
     const heightRatio = Math.min(1, jumpHeight / 105);
     this.shadow.setScale(1 - heightRatio * 0.42, 1 - heightRatio * 0.35);
     this.shadow.setAlpha(0.56 * (1 - heightRatio * 0.48));
-    this.updateOverclockVisual();
+    this.updateOverclockLabel();
 
     // 5. Animation state resolution when grounded & not dashing
     if (this.dashTimer > 0 || !this.isGrounded) {
@@ -289,7 +281,7 @@ export class PlayerEntity {
     this.facing = 'right';
     this.sprite.setFlipX(false);
     this.setIdle();
-    this.updateOverclockVisual();
+    this.updateOverclockLabel();
   }
 
   moveToX(targetX: number): void {
@@ -305,7 +297,7 @@ export class PlayerEntity {
     this.sprite.x = clampedX;
     this.shadow.x = clampedX;
     this.setIdle();
-    this.updateOverclockVisual();
+    this.updateOverclockLabel();
   }
 
   get x(): number {
@@ -337,33 +329,59 @@ export class PlayerEntity {
   }
 
   destroy(): void {
-    this.overclockAura.destroy();
     this.overclockLabel.destroy();
     this.shadow.destroy();
     this.sprite.destroy();
   }
 
-  private updateOverclockVisual(): void {
-    if (!this.overclockAura.visible) return;
-    this.overclockAura.setPosition(this.sprite.x, this.sprite.y - 100);
+  private updateOverclockLabel(): void {
+    if (!this.overclockLabel.visible) return;
     this.overclockLabel.setPosition(this.sprite.x, this.sprite.y - 238);
   }
 
   private spawnOverclockTrail(): void {
+    const direction = this.facing === 'right' ? 1 : -1;
     const trail = this.scene.add
-      .sprite(this.sprite.x, this.sprite.y, this.character.textureKey, this.sprite.frame.name)
+      .sprite(this.sprite.x - direction * 16, this.sprite.y, this.character.textureKey, this.sprite.frame.name)
       .setOrigin(0.5, 0.97)
       .setScale(this.sprite.scaleX, this.sprite.scaleY)
       .setFlipX(this.sprite.flipX)
-      .setTint(0x38e58c)
-      .setAlpha(0.3)
+      .setTint(0x69ffc1)
+      .setAlpha(0.42)
       .setDepth(39.4);
     this.scene.tweens.add({
       targets: trail,
       alpha: 0,
-      duration: 220,
+      x: trail.x - direction * 26,
+      duration: 190,
       onComplete: () => trail.destroy(),
     });
+
+    const streaks = [
+      { y: -155, width: 44, distance: 45 },
+      { y: -99, width: 32, distance: 33 },
+      { y: -43, width: 38, distance: 49 },
+    ] as const;
+    for (const [index, streak] of streaks.entries()) {
+      const line = this.scene.add
+        .rectangle(
+          this.sprite.x - direction * streak.distance,
+          this.sprite.y + streak.y,
+          streak.width,
+          2,
+          index === 1 ? 0x9dffe0 : 0x38e58c,
+          0.8
+        )
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(39.5);
+      this.scene.tweens.add({
+        targets: line,
+        x: line.x - direction * 32,
+        alpha: 0,
+        duration: 180,
+        onComplete: () => line.destroy(),
+      });
+    }
   }
 
   private setIdle(): void {

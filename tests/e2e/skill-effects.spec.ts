@@ -37,6 +37,16 @@ async function walkFor(page: Page, key: 'KeyA' | 'KeyD', durationMs: number): Pr
   await page.keyboard.up(key);
 }
 
+async function captureWhileRunning(page: Page, path: string): Promise<void> {
+  await page.keyboard.down('KeyD');
+  try {
+    await page.waitForTimeout(300);
+    await page.screenshot({ path });
+  } finally {
+    await page.keyboard.up('KeyD');
+  }
+}
+
 test('Overclock acelera o personagem e Sincronia NTP aumenta o tempo na arena', async ({ page }) => {
   test.setTimeout(90_000);
   const errors: string[] = [];
@@ -111,7 +121,7 @@ test('Overclock acelera o personagem e Sincronia NTP aumenta o tempo na arena', 
   expect(boostedGalleryElapsed).toBeGreaterThan(0.15);
   const boostedGallerySpeed = (galleryBoosted.playerX - galleryBoostedAfter.playerX) / boostedGalleryElapsed;
   expect(boostedGallerySpeed).toBeGreaterThan(baseGallerySpeed * 1.08);
-  await page.screenshot({ path: 'test-results/skill-effects-lobby.png' });
+  await captureWhileRunning(page, 'test-results/skill-effects-lobby.png');
 
   await launchMemoryIo();
   await expect(page.getByTestId('arena-skill-overclock')).toContainText('+16% VEL');
@@ -125,7 +135,7 @@ test('Overclock acelera o personagem e Sincronia NTP aumenta o tempo na arena', 
   expect(boostedArenaElapsed).toBeGreaterThan(0.15);
   const boostedArenaSpeed = (arenaBoostedAfter.playerX - arenaBoosted.playerX) / boostedArenaElapsed;
   expect(boostedArenaSpeed).toBeGreaterThan(baseArenaSpeed * 1.08);
-  await page.screenshot({ path: 'test-results/skill-effects.png' });
+  await captureWhileRunning(page, 'test-results/skill-effects.png');
 
   await page.getByTestId('arena-restart-btn').click();
   await expect(page.locator('canvas')).toHaveCount(1);
