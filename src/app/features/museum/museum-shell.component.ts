@@ -129,6 +129,7 @@ import { StartScreenComponent } from './components/start-screen/start-screen.com
             (launchArena)="state.launchArena($event)"
             (replayFeedback)="state.replayAfterFeedback()"
             (continueFeedback)="state.continueAfterFeedback()"
+            (decisionBonus)="state.awardDecisionBonus($event)"
             (close)="state.closeExhibit()"
           />
         }

@@ -44,7 +44,7 @@ describe('MEMORY.IO Smart Tactical Bot AI', () => {
     const decision = decideBotAction({
       botId: 'bot3',
       personality: 'hunter',
-      botCell: { col: 12, row: 2 },
+      botCell: { col: 11, row: 3 },
       botTrail: [],
       playerCell: { col: 9, row: 5 },
       playerTrail: [
@@ -60,6 +60,29 @@ describe('MEMORY.IO Smart Tactical Bot AI', () => {
     assert.equal(decision.intent, 'hunt-player-trail');
     assert.equal(decision.targetCell.col, 9);
     assert.equal(decision.targetCell.row, 4);
+  });
+
+  it('mantém a expansão quando a trilha do jogador está longe do bot caçador', () => {
+    const grid = makeGrid(13, 24);
+    grid[1][13] = 'bot3';
+
+    const decision = decideBotAction({
+      botId: 'bot3',
+      personality: 'hunter',
+      botCell: { col: 12, row: 2 },
+      botTrail: [],
+      playerCell: { col: 4, row: 6 },
+      playerTrail: [
+        { col: 5, row: 4 },
+        { col: 6, row: 4 },
+      ],
+      rivalTrails: [],
+      grid,
+      existingWaypoints: [{ col: 12, row: 5 }],
+    });
+
+    assert.equal(decision.intent, 'loop-expand');
+    assert.deepEqual(decision.targetCell, { col: 12, row: 5 });
   });
 
   it('planeja um laço retangular estruturado (3 waypoints) dentro dos limites da RAM', () => {

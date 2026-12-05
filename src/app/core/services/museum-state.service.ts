@@ -12,6 +12,7 @@ import {
 import { CharacterDefinition, CharacterId } from '../../domain/models/character.models';
 import {
   AnalystProfile,
+  ArenaDiagnosticTag,
   AuditReportSummary,
   FeedbackCardData,
   MachineDefinition,
@@ -445,6 +446,7 @@ export class MuseumStateService {
     readonly scoreBonus: number;
     readonly responseTimeMs: number;
     readonly summaryMetric: string;
+    readonly diagnosticTag?: ArenaDiagnosticTag;
   }): void {
     const attempts = (this.arenaAttemptsByKey[payload.prototypeId] ?? 0) + 1;
     this.arenaAttemptsByKey[payload.prototypeId] = attempts;
@@ -466,6 +468,7 @@ export class MuseumStateService {
       responseTimeMs: payload.responseTimeMs,
       attempts,
       summaryMetric: payload.summaryMetric,
+      diagnosticTag: payload.diagnosticTag,
     });
 
     this.arenaPausedSignal.set(false);
@@ -555,6 +558,24 @@ export class MuseumStateService {
     }
 
     this.syncHubToPhaser();
+  }
+
+  awardDecisionBonus(points: number): void {
+    const activeMachineId = this.activeMachineIdSignal();
+    if (!activeMachineId || points <= 0) {
+      return;
+    }
+    this.progressMapSignal.update((prevMap) => {
+      const current = prevMap[activeMachineId];
+      return {
+        ...prevMap,
+        [activeMachineId]: {
+          ...current,
+          totalPoints: current.totalPoints + points,
+        },
+      };
+    });
+    this.telemetry.track('soc_decision_validated', { machineId: activeMachineId, pointsAwarded: points });
   }
 
   replayAfterFeedback(): void {

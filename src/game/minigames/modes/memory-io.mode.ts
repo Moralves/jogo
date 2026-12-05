@@ -15,6 +15,7 @@ import {
 import { ArenaContext, ArenaMode } from '../arena-mode.interface';
 
 type GridCoord = GridPoint;
+const BASE_PLAYER_SHIELDS = 4;
 
 interface CellFlash {
   readonly col: number;
@@ -35,7 +36,7 @@ interface MemoryBot {
   y: number;
   dirX: number;
   dirY: number;
-  speed: number;
+  readonly speed: number;
   intent: BotIntent;
   waypoints: readonly GridCoord[];
   thinkTimer: number;
@@ -64,7 +65,7 @@ export class MemoryIoMode implements ArenaMode {
   readonly controlsText =
     'WASD / Setas: Traçar e Fechar Laços · ESPAÇO: Pulso Bounds-Check (ancora 3×3 e atordoa bots)';
   readonly accentColor = 0x38e58c;
-  readonly durationSec = 48;
+  readonly durationSec = 60;
   readonly supportsDash = true;
 
   private readonly cols = 24;
@@ -90,8 +91,8 @@ export class MemoryIoMode implements ArenaMode {
   private readonly passwdCol = 12;
   private readonly passwdRow = 6;
   private passwdSecured = false;
-  private playerLives = 3;
-  private maxLives = 3;
+  private playerLives = BASE_PLAYER_SHIELDS;
+  private maxLives = BASE_PLAYER_SHIELDS;
   private invulnTimer = 0;
   private pulseCooldown = 0;
   private readonly pulseMaxCooldown = 2.2;
@@ -102,10 +103,10 @@ export class MemoryIoMode implements ArenaMode {
   private finished = false;
 
   private readonly gridBounds = new Phaser.Geom.Rectangle(
-    112 + 18,
-    134 + 18,
-    24 * 44 - 36,
-    13 * 40 - 36
+    this.gridOriginX + this.cellW / 2,
+    this.gridOriginY + this.cellH / 2,
+    (this.cols - 1) * this.cellW,
+    (this.rows - 1) * this.cellH
   );
 
   create(ctx: ArenaContext): void {
@@ -115,7 +116,7 @@ export class MemoryIoMode implements ArenaMode {
     this.playerCrossedBots.clear();
     this.flashes = [];
     this.passwdSecured = false;
-    this.maxLives = 3 + ctx.modifiers.extraShieldCharges;
+    this.maxLives = BASE_PLAYER_SHIELDS + ctx.modifiers.extraShieldCharges;
     this.playerLives = this.maxLives;
     this.invulnTimer = 0;
     this.pulseCooldown = 0;
@@ -128,7 +129,7 @@ export class MemoryIoMode implements ArenaMode {
     // Crystal-clear Tug-of-War Territory Progress Bar right above the RAM grid
     this.tugBarGraphics = scene.add.graphics().setDepth(14);
     this.tugLeftLabel = scene.add
-      .text(this.gridOriginX, 118, 'SUA RAM: 6%', {
+      .text(this.gridOriginX, 118, '', {
         fontFamily: '"Cascadia Code", Consolas, monospace',
         fontSize: '12px',
         fontStyle: 'bold',
@@ -147,7 +148,7 @@ export class MemoryIoMode implements ArenaMode {
       .setDepth(16);
 
     this.tugRightLabel = scene.add
-      .text(this.gridOriginX + this.cols * this.cellW, 118, 'BOTS: 12%  ·  ESCUDOS: ● ● ●', {
+      .text(this.gridOriginX + this.cols * this.cellW, 118, '', {
         fontFamily: '"Cascadia Code", Consolas, monospace',
         fontSize: '12px',
         fontStyle: 'bold',
@@ -186,7 +187,7 @@ export class MemoryIoMode implements ArenaMode {
         .setDepth(6);
     }
 
-    // Initialize clean 16x9 RAM grid
+    // Initialize the 24x13 RAM grid
     this.grid = Array.from({ length: this.rows }, () =>
       Array.from({ length: this.cols }, () => 'neutral' as MemoryCellOwner)
     );
@@ -232,9 +233,9 @@ export class MemoryIoMode implements ArenaMode {
     ctx.playerShadow.setPosition(startPos.x, startPos.y + 4).setScale(0.58).setDepth(23);
 
     this.bots = [
-      this.createBot(scene, 'bot1', 'BOT_ED', 'raider', 0xe05a4f, 0xff8a80, 21, 1, 168),
-      this.createBot(scene, 'bot2', 'OVERFLOW', 'expander', 0xe8a849, 0xffd57e, 21, 11, 158),
-      this.createBot(scene, 'bot3', 'ROOTKIT', 'hunter', 0xb56bff, 0xd8a8ff, 13, 1, 182),
+      this.createBot(scene, 'bot1', 'BOT_ED', 'raider', 0xe05a4f, 0xff8a80, 21, 1, 115),
+      this.createBot(scene, 'bot2', 'OVERFLOW', 'expander', 0xe8a849, 0xffd57e, 21, 11, 108),
+      this.createBot(scene, 'bot3', 'ROOTKIT', 'hunter', 0xb56bff, 0xd8a8ff, 13, 1, 120),
     ];
 
     this.pulseReadyIndicator = scene.add
@@ -428,7 +429,7 @@ export class MemoryIoMode implements ArenaMode {
       ctx.finish({
         passed: false,
         scoreBonus: 0,
-        summaryMetric: 'Os processos invasores cortaram sua trilha na RAM 3 vezes sem isolamento',
+        summaryMetric: `Os processos invasores cortaram sua trilha na RAM ${this.maxLives} vezes sem isolamento`,
       });
       return;
     }
@@ -713,7 +714,7 @@ export class MemoryIoMode implements ArenaMode {
       Phaser.Math.Distance.Between(bot.x, bot.y, this.cellCenter(currentWp.col, currentWp.row).x, this.cellCenter(currentWp.col, currentWp.row).y) <= 18;
 
     if (bot.thinkTimer <= 0 || reachedWp) {
-      bot.thinkTimer = 0.22;
+      bot.thinkTimer = 0.35;
       const decision = decideBotAction({
         botId: bot.id,
         personality: bot.personality,
@@ -753,7 +754,7 @@ export class MemoryIoMode implements ArenaMode {
     }
 
     const intentSpeedBoost =
-      bot.intent === 'hunt-player-trail' ? 1.12 : bot.intent === 'evade-bank' ? 1.08 : 1.0;
+      bot.intent === 'hunt-player-trail' ? 1.05 : bot.intent === 'evade-bank' ? 1.08 : 1.0;
 
     bot.x = Phaser.Math.Clamp(
       bot.x + bot.dirX * bot.speed * intentSpeedBoost * dtSec,

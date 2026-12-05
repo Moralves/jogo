@@ -186,6 +186,7 @@ import { FeedbackCardComponent } from '../feedback-card/feedback-card.component'
           [feedback]="feedback"
           (replayAction)="replayFeedback.emit()"
           (continueAction)="continueFeedback.emit()"
+          (decisionBonus)="decisionBonus.emit($event)"
         />
       }
     </section>
@@ -285,6 +286,7 @@ export class MachineTerminalModalComponent {
   @Output() readonly launchArena = new EventEmitter<ArenaPrototypeId>();
   @Output() readonly replayFeedback = new EventEmitter<void>();
   @Output() readonly continueFeedback = new EventEmitter<void>();
+  @Output() readonly decisionBonus = new EventEmitter<number>();
   @Output() readonly close = new EventEmitter<void>();
 
   @ViewChild('studyPanel') private studyPanelRef?: ElementRef<HTMLDivElement>;

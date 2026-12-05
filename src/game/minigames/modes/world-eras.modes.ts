@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { ArenaDiagnosticTag } from '../../../app/domain/models/machine.models';
 import { ArenaContext, ArenaMode } from '../arena-mode.interface';
 
 // ============================================================================
@@ -14,7 +15,7 @@ interface RotorStation {
   angle: number;
   speed: number;
   direction: 1 | -1;
-  stage: 0 | 1 | 2; // 0 = initial, 1 = fine-tune, 2 = locked
+  stage: 0 | 1 | 2;
   readonly dialGraphics: Phaser.GameObjects.Graphics;
   readonly spotlight: Phaser.GameObjects.Triangle;
   readonly badge: Phaser.GameObjects.Text;
@@ -22,18 +23,17 @@ interface RotorStation {
 }
 
 export class EnigmaRotorRunMode implements ArenaMode {
-  readonly title = 'ENIGMA LOCKPICK — Criptoanálise dos 3 Rotores (< 1950)';
-  readonly subtitle = 'MÁQUINA 01 · ERA DOS PRIMÓRDIOS · BLETCHLEY PARK';
+  readonly title = 'ENIGMA LOCKPICK — 3 Rotores (< 1950)';
+  readonly subtitle = 'MÁQUINA 01 · PRIMÓRDIOS · BLETCHLEY PARK';
   readonly objectiveText =
-    'Corra até cada Rotor e aperte ESPAÇO quando o ponteiro cruzar o arco verde ("E") 2 vezes por rotor! Acertos PERFECT reduzem a interceptação.';
-  readonly controlsText =
-    'A / D ou ← / →: Correr · SHIFT: Matrix Dash · ESPAÇO / E: Sintonizar Engrenagem';
+    'Acerte o arco verde ("E") 2x em cada rotor com ESPAÇO! PERFECT recua o sinal inimigo.';
+  readonly controlsText = 'A/D Correr · SHIFT Dash · ESPAÇO Travar';
   readonly accentColor = 0x38e58c;
-  readonly durationSec = 40;
+  readonly durationSec = 42;
   readonly supportsDash = true;
 
   private readonly floorY = 602;
-  private readonly targetAngle = -Math.PI / 2; // 12 o'clock green frequency arc
+  private readonly targetAngle = -Math.PI / 2;
   private readonly walkBounds = new Phaser.Geom.Rectangle(110, 602, 1060, 1);
 
   private stations: RotorStation[] = [];
@@ -53,17 +53,15 @@ export class EnigmaRotorRunMode implements ArenaMode {
     this.perfects = 0;
     this.afterimageTimer = 0;
 
-    // Atmospheric museum gallery backdrop
     scene.add.image(0, 0, 'era01-bg-far').setOrigin(0, 0).setAlpha(0.72).setDepth(1);
     scene.add.image(0, 0, 'era01-bg-mid').setOrigin(0, 0).setAlpha(0.84).setDepth(2);
 
-    // Live decoded teleprinter banner
     scene.add
-      .rectangle(640, 146, 650, 52, 0x091017, 0.94)
+      .rectangle(640, 148, 640, 48, 0x091017, 0.94)
       .setStrokeStyle(1.5, 0x38e58c, 0.65)
       .setDepth(10);
     this.decodedBanner = scene.add
-      .text(640, 146, 'CIFRADO:  UGGG   XJMZWE   JQLJRF', {
+      .text(640, 148, 'CIFRADO:  UGGG   XJMZWE   JQLJRF', {
         fontFamily: '"Cascadia Code", Consolas, monospace',
         fontSize: '20px',
         fontStyle: 'bold',
@@ -72,7 +70,6 @@ export class EnigmaRotorRunMode implements ArenaMode {
       .setOrigin(0.5)
       .setDepth(11);
 
-    // Enemy intercept signal progress bar
     scene.add
       .text(640, 188, 'SINAL INTERCEPTADOR INIMIGO (ENIGMA)', {
         fontFamily: '"Cascadia Code", Consolas, monospace',
@@ -151,9 +148,7 @@ export class EnigmaRotorRunMode implements ArenaMode {
   }
 
   update(ctx: ArenaContext, dtSec: number, timeRemainingSec: number): void {
-    if (this.finished) {
-      return;
-    }
+    if (this.finished) return;
 
     const moveDir = (ctx.input.right ? 1 : 0) - (ctx.input.left ? 1 : 0);
     if (ctx.input.dashPressed) {
@@ -191,7 +186,8 @@ export class EnigmaRotorRunMode implements ArenaMode {
       this.drawRotorDial(st, isNear);
     }
 
-    if (ctx.input.actionPressed && nearestStation && nearestStation.stage < 2) {
+    const triggerPressed = ctx.input.actionPressed || ctx.input.secondaryPressed;
+    if (triggerPressed && nearestStation && nearestStation.stage < 2) {
       const diff = Math.abs(
         Phaser.Math.Angle.ShortestBetween(
           Phaser.Math.RadToDeg(nearestStation.angle),
@@ -211,6 +207,7 @@ export class EnigmaRotorRunMode implements ArenaMode {
           this.perfects += 1;
           this.interceptProgress = Math.max(0, this.interceptProgress - 0.08);
           ctx.flashScreen(0x38e58c, 0.14, 150);
+          ctx.showConceptTicker('ANÁLISE DE FREQUÊNCIA "E" · BLETCHLEY PARK', '#E8A849');
         }
 
         if (nearestStation.stage === 0) {
@@ -220,7 +217,7 @@ export class EnigmaRotorRunMode implements ArenaMode {
           ctx.spawnFloatingText(
             nearestStation.x,
             nearestStation.dialY - 96,
-            isPerfect ? `PERFECT x${combo}! TRAVE NOVAMENTE!` : 'ENGRENAGEM 1/2! REVERSO!',
+            isPerfect ? `PERFECT x${combo}! REVERSO!` : 'ENGRENAGEM 1/2!',
             isPerfect ? '#E8A849' : '#38E58C'
           );
         } else {
@@ -234,9 +231,10 @@ export class EnigmaRotorRunMode implements ArenaMode {
           ctx.spawnFloatingText(
             nearestStation.x,
             nearestStation.dialY - 96,
-            `${isPerfect ? 'PERFECT · ' : ''}${nearestStation.revealChunk} DECIFRADO!`,
+            `${nearestStation.revealChunk} DECIFRADO!`,
             '#38E58C'
           );
+          ctx.showConceptTicker(`ROTOR 0${nearestStation.index + 1} QUEBRADO · ENTROPIA EXPOSTA`, '#38E58C');
           this.updateDecodedBanner();
         }
       } else {
@@ -260,9 +258,7 @@ export class EnigmaRotorRunMode implements ArenaMode {
       progressPercent: Math.round((totalLocks / 6) * 100),
       progressLabel: `CALIBRAÇÕES ENIGMA: ${totalLocks} / 6`,
       timeRemainingSec,
-      statusText: nearestStation
-        ? 'NO ALCANCE — APERTE ESPAÇO NO ARCO VERDE!'
-        : 'CORRA ATÉ UM ROTOR ATIVO (A / D · SHIFT DASH)',
+      statusText: nearestStation ? 'APERTE ESPAÇO NO ARCO VERDE!' : 'CORRA ATÉ UM ROTOR ATIVO',
       statusColorHex: nearestStation ? '#38E58C' : '#E8A849',
     });
 
@@ -271,14 +267,16 @@ export class EnigmaRotorRunMode implements ArenaMode {
       ctx.finish({
         passed: true,
         scoreBonus: Math.max(0, 25 + this.perfects * 6 - this.misses * 4),
-        summaryMetric: `3 rotores Enigma (3-5-2) sintonizados (${this.perfects} acertos PERFECT) revelando "REDE SEGURA ENIGMA"`,
+        summaryMetric: `3 rotores Enigma (3-5-2) sintonizados (${this.perfects} PERFECT) decifrando "REDE SEGURA ENIGMA"`,
+        diagnosticTag: 'CLEAN_CONTAINMENT',
       });
     } else if (timeRemainingSec <= 0 || this.interceptProgress >= 1) {
       this.finished = true;
       ctx.finish({
         passed: false,
         scoreBonus: 0,
-        summaryMetric: `Apenas ${totalLocks}/6 calibrações concluídas antes da interceptação inimiga`,
+        summaryMetric: `Apenas ${totalLocks}/6 calibrações antes da interceptação inimiga`,
+        diagnosticTag: 'SCALE_TIMEOUT',
       });
     }
   }
@@ -287,18 +285,15 @@ export class EnigmaRotorRunMode implements ArenaMode {
     const g = st.dialGraphics;
     g.clear();
     const r = 54;
-
     const glowColor = st.stage === 2 ? 0x38e58c : isNear ? 0x38e58c : 0xe8a849;
     g.fillStyle(glowColor, isNear || st.stage === 2 ? 0.12 : 0.05);
     g.fillCircle(st.x, st.dialY, r + 14);
-
     g.fillStyle(0x0a1119, 0.94);
     g.fillCircle(st.x, st.dialY, r + 4);
     g.lineStyle(2.5, glowColor, 0.92);
     g.strokeCircle(st.x, st.dialY, r + 4);
     g.lineStyle(1, 0x2b3e50, 0.75);
     g.strokeCircle(st.x, st.dialY, r - 20);
-
     g.lineStyle(1.5, 0x3b4e63, 0.85);
     for (let i = 0; i < 12; i += 1) {
       const a = (Math.PI * 2 * i) / 12;
@@ -309,24 +304,20 @@ export class EnigmaRotorRunMode implements ArenaMode {
         st.dialY + Math.sin(a) * r
       );
     }
-
     const arcHalf = Phaser.Math.DegToRad(34);
     g.lineStyle(9, 0x38e58c, st.stage === 2 ? 0.95 : 0.42);
     g.beginPath();
     g.arc(st.x, st.dialY, r - 12, this.targetAngle - arcHalf, this.targetAngle + arcHalf, false);
     g.strokePath();
-
     const perfHalf = Phaser.Math.DegToRad(14);
     g.lineStyle(5, 0xe8a849, 0.95);
     g.beginPath();
     g.arc(st.x, st.dialY, r - 12, this.targetAngle - perfHalf, this.targetAngle + perfHalf, false);
     g.strokePath();
-
     g.fillStyle(0x16222e, 1);
     g.fillCircle(st.x, st.dialY, 13);
     g.lineStyle(1.5, st.stage === 2 ? 0x38e58c : 0xe8a849, 0.9);
     g.strokeCircle(st.x, st.dialY, 13);
-
     const diff = Math.abs(
       Phaser.Math.Angle.ShortestBetween(
         Phaser.Math.RadToDeg(st.angle),
@@ -359,971 +350,1337 @@ export class EnigmaRotorRunMode implements ArenaMode {
 }
 
 // ============================================================================
-// MÁQUINA 03 — MISSÃO MUNDIAL: LABIRINTO CREEPER & REAPER (1971–1972)
+// MÁQUINA 03 — MISSÃO MUNDIAL (REDESIGN): ARPANET OUTBREAK — GRAFO & REAPER
 // ============================================================================
 
-interface MazeOrb {
+interface ArpanetNode {
+  readonly id: number;
+  readonly name: string;
+  readonly role: string;
   readonly x: number;
   readonly y: number;
-  readonly isPower: boolean;
-  collected: boolean;
-  readonly sprite: Phaser.GameObjects.Arc;
+  infected: boolean;
+  immuneTimer: number;
+  spreadCharge: number;
+  readonly label: Phaser.GameObjects.Text;
+  readonly stateText: Phaser.GameObjects.Text;
 }
 
-interface CreeperBot {
+interface ArpanetEdge {
+  readonly a: number;
+  readonly b: number;
+  quarantineTimer: number;
+  packetT: number;
+}
+
+export class ReaperMazeMode implements ArenaMode {
+  readonly title = 'ARPANET OUTBREAK — Grafo & Vacina Reaper (1971–1988)';
+  readonly subtitle = 'MÁQUINA 03 · EXPANSÃO · CONTENÇÃO EM GRAFO';
+  readonly objectiveText =
+    'ESPAÇO aplica Vacina Reaper nos nós vermelhos · E isola cabos críticos para frear a propagação!';
+  readonly controlsText = 'WASD Mover · ESPAÇO Vacina Reaper · E Cortar Enlace · SHIFT Dash';
+  readonly accentColor = 0xe05a4f;
+  readonly durationSec = 42;
+  readonly supportsDash = true;
+
+  private readonly bounds = new Phaser.Geom.Rectangle(96, 152, 1088, 496);
+  private nodes: ArpanetNode[] = [];
+  private edges: ArpanetEdge[] = [];
+  private graphGraphics?: Phaser.GameObjects.Graphics;
+  private purged = 0;
+  private readonly targetPurges = 10;
+  private linksIsolated = 0;
+  private waveSpawnTimer = 2.6;
+  private finished = false;
+
+  create(ctx: ArenaContext): void {
+    const { scene } = ctx;
+    this.finished = false;
+    this.purged = 0;
+    this.linksIsolated = 0;
+    this.waveSpawnTimer = 2.8;
+
+    scene.add.image(0, 0, 'arena-arpanet-bg').setOrigin(0, 0).setDepth(1);
+    this.graphGraphics = scene.add.graphics().setDepth(9);
+
+    const specs = [
+      { name: 'MIT', role: 'EAST', x: 265, y: 240, infected: true },
+      { name: 'STANFORD', role: 'WEST', x: 1015, y: 240, infected: false },
+      { name: 'UCLA', role: 'IMP-01', x: 265, y: 530, infected: false },
+      { name: 'BERKELEY', role: 'HUB CENTRAL', x: 640, y: 385, infected: false },
+      { name: 'CMU', role: 'CERT/CC', x: 640, y: 200, infected: false },
+      { name: 'BBN', role: 'ROUTING', x: 640, y: 575, infected: true },
+      { name: 'HARVARD', role: 'NODE-07', x: 1015, y: 530, infected: false },
+    ];
+
+    this.nodes = specs.map((s, id) => {
+      const label = scene.add
+        .text(s.x, s.y + 44, `${s.name} · ${s.role}`, {
+          fontFamily: '"Cascadia Code", Consolas, monospace',
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: '#EDF2F4',
+          backgroundColor: '#0A1017',
+          padding: { x: 6, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setDepth(14);
+
+      const stateText = scene.add
+        .text(s.x, s.y - 44, s.infected ? 'WORM ATIVO!' : 'ONLINE', {
+          fontFamily: '"Cascadia Code", Consolas, monospace',
+          fontSize: '10px',
+          fontStyle: 'bold',
+          color: s.infected ? '#FF9C94' : '#38E58C',
+        })
+        .setOrigin(0.5)
+        .setDepth(14);
+
+      return {
+        id,
+        name: s.name,
+        role: s.role,
+        x: s.x,
+        y: s.y,
+        infected: s.infected,
+        immuneTimer: 0,
+        spreadCharge: 0,
+        label,
+        stateText,
+      };
+    });
+
+    const edgePairs: readonly [number, number][] = [
+      [0, 4],
+      [0, 3],
+      [0, 2],
+      [4, 3],
+      [4, 1],
+      [3, 1],
+      [3, 2],
+      [3, 5],
+      [3, 6],
+      [2, 5],
+      [5, 6],
+      [1, 6],
+    ];
+    this.edges = edgePairs.map(([a, b]) => ({ a, b, quarantineTimer: 0, packetT: Math.random() }));
+
+    ctx.player.setPosition(640, 385).setScale(0.68).setDepth(24);
+    ctx.playerShadow.setPosition(640, 388).setScale(0.7).setDepth(23);
+    ctx.showConceptTicker('ARPANET (1971–1988) · CORTE ENLACES [E] PARA FREAR O GRAFO!', '#E8A849');
+  }
+
+  update(ctx: ArenaContext, dtSec: number, timeRemainingSec: number): void {
+    if (this.finished) return;
+
+    const ix = (ctx.input.right ? 1 : 0) - (ctx.input.left ? 1 : 0);
+    const iy = (ctx.input.down ? 1 : 0) - (ctx.input.up ? 1 : 0);
+    if (ctx.input.dashPressed) {
+      ctx.triggerMatrixDash(ix, iy, { speed: 820, durationSec: 0.18, cooldownSec: 0.8 });
+    }
+    if (ctx.isDashing()) {
+      const dv = ctx.getDashVelocity();
+      ctx.setPlayerMotion(dv.vx, dv.vy, dtSec, this.bounds);
+    } else {
+      const mag = Math.hypot(ix, iy) || 1;
+      ctx.setPlayerMotion((ix / mag) * 335, (iy / mag) * 335, dtSec, this.bounds);
+    }
+
+    const px = ctx.player.x;
+    const py = ctx.player.y - 26;
+
+    // 1. Primary Action [SPACE]: Inject REAPER Vaccine into nearest infected node
+    if (ctx.input.actionPressed) {
+      const reach = 96 * ctx.modifiers.pulseRadiusMultiplier;
+      let target: ArpanetNode | null = null;
+      let bestDist = reach;
+      for (const n of this.nodes) {
+        if (!n.infected) continue;
+        const d = Math.hypot(px - n.x, py - n.y);
+        if (d <= bestDist) {
+          bestDist = d;
+          target = n;
+        }
+      }
+
+      if (target) {
+        target.infected = false;
+        target.spreadCharge = 0;
+        target.immuneTimer = 9.5;
+        this.purged += 1;
+        const combo = ctx.addCombo();
+        ctx.hitStop(36);
+        ctx.sfx.playHit(combo);
+        ctx.spawnPulseRing(target.x, target.y, 92, 0x38e58c);
+        ctx.spawnBurst(target.x, target.y, 0x38e58c, 16);
+        ctx.spawnFloatingText(
+          target.x,
+          target.y - 54,
+          combo >= 2 ? `REAPER VACINA x${combo}!` : 'NÓ VACINADO (9s)!',
+          '#38E58C'
+        );
+        ctx.showConceptTicker(`${target.name} VACINADO PELO REAPER · IMUNIDADE TEMPORÁRIA`, '#38E58C');
+      } else {
+        ctx.spawnPulseRing(px, py, 64, 0x38e58c);
+      }
+    }
+
+    // 2. Secondary Action [E]: Quarantine / Cut nearest link to break exponential graph spread!
+    if (ctx.input.secondaryPressed) {
+      let bestEdge: ArpanetEdge | null = null;
+      let bestEdgeDist = 110 * ctx.modifiers.pulseRadiusMultiplier;
+      for (const e of this.edges) {
+        if (e.quarantineTimer > 0) continue;
+        const na = this.nodes[e.a];
+        const nb = this.nodes[e.b];
+        const d = this.distPointToSegment(px, py, na.x, na.y, nb.x, nb.y);
+        if (d < bestEdgeDist) {
+          bestEdgeDist = d;
+          bestEdge = e;
+        }
+      }
+      if (bestEdge) {
+        bestEdge.quarantineTimer = 9.5;
+        this.linksIsolated += 1;
+        const na = this.nodes[bestEdge.a];
+        const nb = this.nodes[bestEdge.b];
+        const mx = (na.x + nb.x) / 2;
+        const my = (na.y + nb.y) / 2;
+        ctx.sfx.playLock(4);
+        ctx.spawnBurst(mx, my, 0xe8a849, 12);
+        ctx.spawnFloatingText(mx, my - 14, 'ENLACE ISOLADO!', '#E8A849');
+        ctx.showConceptTicker(
+          `CABO ${na.name}↔${nb.name} CORTADO · PROPAGAÇÃO EM GRAFO BLOQUEADA`,
+          '#E8A849'
+        );
+      }
+    }
+
+    // 3. Update edge quarantine & exponential worm spread along active links
+    for (const e of this.edges) {
+      if (e.quarantineTimer > 0) {
+        e.quarantineTimer = Math.max(0, e.quarantineTimer - dtSec);
+      }
+      e.packetT = (e.packetT + dtSec * 0.55) % 1;
+    }
+
+    let infectedCount = 0;
+    for (const n of this.nodes) {
+      if (n.immuneTimer > 0) {
+        n.immuneTimer = Math.max(0, n.immuneTimer - dtSec);
+      }
+      if (n.infected) {
+        infectedCount += 1;
+        n.spreadCharge += dtSec * 0.2;
+        if (n.spreadCharge >= 1) {
+          n.spreadCharge = 0;
+          // Propagate to a connected non-quarantined, non-immune neighbor
+          const candidates = this.edges
+            .filter((e) => e.quarantineTimer <= 0 && (e.a === n.id || e.b === n.id))
+            .map((e) => this.nodes[e.a === n.id ? e.b : e.a])
+            .filter((nb) => !nb.infected && nb.immuneTimer <= 0);
+          if (candidates.length > 0) {
+            const victim = candidates[Math.floor(Math.random() * candidates.length)];
+            victim.infected = true;
+            ctx.sfx.playError();
+            ctx.flashScreen(0xe05a4f, 0.1, 110);
+            ctx.spawnBurst(victim.x, victim.y, 0xe05a4f, 10);
+            ctx.spawnFloatingText(victim.x, victim.y - 52, 'WORM PROPAGOU!', '#FF9C94');
+          }
+        }
+      }
+
+      n.stateText
+        .setText(
+          n.infected
+            ? `WORM ${Math.round(n.spreadCharge * 100)}%`
+            : n.immuneTimer > 0
+              ? `IMUNE ${Math.ceil(n.immuneTimer)}s`
+              : 'ONLINE'
+        )
+        .setColor(n.infected ? '#FF9C94' : n.immuneTimer > 0 ? '#4FC3F7' : '#38E58C');
+    }
+
+    // Periodic external Morris Worm injection so there's always momentum
+    this.waveSpawnTimer -= dtSec;
+    if (this.waveSpawnTimer <= 0 && infectedCount < 4) {
+      this.waveSpawnTimer = infectedCount === 0 ? 1.4 : 4.2;
+      const healthy = this.nodes.filter((n) => !n.infected && n.immuneTimer <= 0);
+      if (healthy.length > 0) {
+        const pick = healthy[Math.floor(Math.random() * healthy.length)];
+        pick.infected = true;
+        ctx.spawnPulseRing(pick.x, pick.y, 62, 0xe05a4f);
+      }
+    }
+
+    this.drawGraph(px, py);
+
+    const activeInfected = this.nodes.filter((n) => n.infected).length;
+    ctx.updateHud({
+      progressPercent: Math.round((this.purged / this.targetPurges) * 100),
+      progressLabel: `SURTOS PURGADOS: ${this.purged} / ${this.targetPurges}`,
+      timeRemainingSec,
+      statusText: `INFECTADOS: ${activeInfected}/7 (LIMITE 5) · ENLACES CORTADOS: ${this.linksIsolated}`,
+      statusColorHex: activeInfected >= 4 ? '#FF9C94' : '#38E58C',
+    });
+
+    if (this.purged >= this.targetPurges || (timeRemainingSec <= 0 && activeInfected <= 3)) {
+      this.finished = true;
+      ctx.finish({
+        passed: true,
+        scoreBonus: 24 + this.linksIsolated * 6,
+        summaryMetric: `${this.purged} surtos purgados com Reaper e ${this.linksIsolated} enlaces isolados na ARPANET!`,
+        diagnosticTag: 'CLEAN_CONTAINMENT',
+      });
+    } else if (activeInfected >= 5 || timeRemainingSec <= 0) {
+      this.finished = true;
+      ctx.finish({
+        passed: false,
+        scoreBonus: 0,
+        summaryMetric: `O Morris Worm tomou ${activeInfected}/7 servidores da ARPANET em propagação exponencial`,
+        diagnosticTag: 'EXPONENTIAL_SPREAD',
+      });
+    }
+  }
+
+  private drawGraph(px: number, py: number): void {
+    const g = this.graphGraphics;
+    if (!g) return;
+    g.clear();
+
+    // Draw cables & worm packets
+    for (const e of this.edges) {
+      const na = this.nodes[e.a];
+      const nb = this.nodes[e.b];
+      const quarantined = e.quarantineTimer > 0;
+      const danger = !quarantined && (na.infected || nb.infected);
+      const nearPlayer = this.distPointToSegment(px, py, na.x, na.y, nb.x, nb.y) < 78;
+
+      if (quarantined) {
+        g.lineStyle(3, 0xe8a849, 0.45);
+        g.lineBetween(na.x, na.y, (na.x + nb.x) / 2 - 14, (na.y + nb.y) / 2 - 6);
+        g.lineBetween(nb.x, nb.y, (na.x + nb.x) / 2 + 14, (na.y + nb.y) / 2 + 6);
+        g.fillStyle(0xe8a849, 0.95);
+        g.fillCircle((na.x + nb.x) / 2, (na.y + nb.y) / 2, 7);
+      } else {
+        g.lineStyle(danger ? 3.5 : nearPlayer ? 3 : 2, danger ? 0xe05a4f : nearPlayer ? 0xe8a849 : 0x38e58c, danger ? 0.85 : 0.42);
+        g.lineBetween(na.x, na.y, nb.x, nb.y);
+
+        if (danger) {
+          const from = na.infected ? na : nb;
+          const to = na.infected ? nb : na;
+          const bx = Phaser.Math.Linear(from.x, to.x, e.packetT);
+          const by = Phaser.Math.Linear(from.y, to.y, e.packetT);
+          g.fillStyle(0xff6f61, 1);
+          g.fillCircle(bx, by, 5);
+        }
+      }
+    }
+
+    // Draw detailed ARPANET server nodes (hexagonal pedestals + LED status)
+    for (const n of this.nodes) {
+      const color = n.infected ? 0xe05a4f : n.immuneTimer > 0 ? 0x4fc3f7 : 0x38e58c;
+      g.fillStyle(color, n.infected ? 0.16 : 0.08);
+      g.fillCircle(n.x, n.y, 42);
+
+      // Server rack silhouette
+      g.fillStyle(0x0b151e, 0.96);
+      g.fillRoundedRect(n.x - 24, n.y - 26, 48, 52, 6);
+      g.lineStyle(2.5, color, 0.96);
+      g.strokeRoundedRect(n.x - 24, n.y - 26, 48, 52, 6);
+
+      // Tape reels / indicator bars inside node
+      g.fillStyle(color, 0.85);
+      g.fillRect(n.x - 16, n.y - 16, 32, 6);
+      g.fillStyle(0x1b2b3a, 1);
+      g.fillRect(n.x - 16, n.y - 4, 32, 8);
+      g.fillStyle(color, 0.95);
+      g.fillRect(n.x - 14, n.y - 2, n.infected ? Math.max(4, n.spreadCharge * 28) : 28, 4);
+      g.fillCircle(n.x - 10, n.y + 14, 4);
+      g.fillCircle(n.x + 10, n.y + 14, 4);
+    }
+  }
+
+  private distPointToSegment(
+    px: number,
+    py: number,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number
+  ): number {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const lenSq = dx * dx + dy * dy || 1;
+    const t = Phaser.Math.Clamp(((px - x1) * dx + (py - y1) * dy) / lenSq, 0, 1);
+    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+  }
+
+  destroy(): void {
+    this.graphGraphics?.destroy();
+    for (const n of this.nodes) {
+      n.label.destroy();
+      n.stateText.destroy();
+    }
+    this.nodes = [];
+    this.edges = [];
+  }
+}
+
+// ============================================================================
+// MÁQUINA 04 — MISSÃO MUNDIAL (REDESIGN): AHO-CORASICK OVERDRIVE (ARENA SHOOTER)
+// Movimentação 360° livre, tiro + coleta magnética de Orbes de Informação (APA!)
+// ============================================================================
+
+interface NetTarget {
+  readonly kind: 'iloveyou' | 'codered' | 'blaster' | 'legit';
   x: number;
   y: number;
   vx: number;
   vy: number;
-  alive: boolean;
+  hp: number;
+  revealed: boolean;
   readonly container: Phaser.GameObjects.Container;
   readonly body: Phaser.GameObjects.Rectangle;
+  readonly label: Phaser.GameObjects.Text;
 }
 
-export class ReaperMazeMode implements ArenaMode {
-  readonly title = 'LABIRINTO CREEPER & REAPER — Pac-Man Cibernético (1971)';
-  readonly subtitle = 'MÁQUINA 03 · EXPANSÃO DA COMPUTAÇÃO · 1º WORM VS 1º ANTIVÍRUS';
-  readonly objectiveText =
-    'Colete os 12 pacotes da ARPANET no labirinto! Pegue um Orbe REAPER (verde) para ativar o Modo Caçador e purgar os bots Creeper!';
-  readonly controlsText =
-    'WASD / Setas: Correr no Labirinto · SHIFT: Matrix Dash · Orbe REAPER ativa Modo Caçador';
-  readonly accentColor = 0x38e58c;
-  readonly durationSec = 42;
-  readonly supportsDash = true;
-
-  private readonly bounds = new Phaser.Geom.Rectangle(155, 160, 970, 465);
-  private readonly targetDots = 12;
-
-  private walls: Phaser.Geom.Rectangle[] = [];
-  private orbs: MazeOrb[] = [];
-  private creepers: CreeperBot[] = [];
-  private hunterAura?: Phaser.GameObjects.Arc;
-  private collectedDots = 0;
-  private reaperPowerTimer = 0;
-  private afterimageTimer = 0;
-  private lives = 3;
-  private hitCooldown = 0;
-  private finished = false;
-
-  create(ctx: ArenaContext): void {
-    const { scene } = ctx;
-    this.finished = false;
-    this.collectedDots = 0;
-    this.reaperPowerTimer = 0;
-    this.afterimageTimer = 0;
-    this.lives = 3 + ctx.modifiers.extraShieldCharges;
-    this.hitCooldown = 0;
-    this.orbs = [];
-    this.creepers = [];
-
-    scene.add.image(0, 0, 'era01-bg-far').setOrigin(0, 0).setAlpha(0.2).setDepth(1);
-
-    this.walls = [
-      new Phaser.Geom.Rectangle(280, 230, 180, 32),
-      new Phaser.Geom.Rectangle(820, 230, 180, 32),
-      new Phaser.Geom.Rectangle(540, 345, 200, 36),
-      new Phaser.Geom.Rectangle(280, 495, 180, 32),
-      new Phaser.Geom.Rectangle(820, 495, 180, 32),
-    ];
-
-    const g = scene.add.graphics().setDepth(5);
-    g.fillStyle(0x091017, 0.94);
-    g.fillRect(130, 132, 1020, 520);
-    g.lineStyle(1, 0x1b2c3b, 0.45);
-    for (let x = 180; x < 1150; x += 64) {
-      g.lineBetween(x, 132, x, 652);
-    }
-    for (let y = 182; y < 652; y += 64) {
-      g.lineBetween(130, y, 1150, y);
-    }
-    g.lineStyle(2.5, 0x38e58c, 0.65);
-    g.strokeRect(130, 132, 1020, 520);
-
-    for (const w of this.walls) {
-      g.fillStyle(0x162636, 1);
-      g.fillRect(w.x, w.y, w.width, w.height);
-      g.lineStyle(2, 0x38e58c, 0.78);
-      g.strokeRect(w.x, w.y, w.width, w.height);
-      g.lineStyle(1, 0x38e58c, 0.28);
-      g.strokeRect(w.x + 4, w.y + 4, w.width - 8, w.height - 8);
-      g.fillStyle(0x38e58c, 0.9);
-      g.fillRect(w.x + 5, w.y + 5, 4, 4);
-      g.fillRect(w.x + w.width - 9, w.y + 5, 4, 4);
-      g.fillRect(w.x + 5, w.y + w.height - 9, 4, 4);
-      g.fillRect(w.x + w.width - 9, w.y + w.height - 9, 4, 4);
-    }
-
-    const dotCoords = [
-      [210, 185], [470, 185], [810, 185], [1070, 185],
-      [210, 390], [410, 390], [870, 390], [1070, 390],
-      [210, 595], [470, 595], [810, 595], [1070, 595],
-    ];
-    for (const [x, y] of dotCoords) {
-      const sprite = scene.add
-        .circle(x, y, 8, 0xe8a849, 0.95)
-        .setStrokeStyle(1.5, 0xffffff, 0.6)
-        .setDepth(10);
-      this.orbs.push({ x, y, isPower: false, collected: false, sprite });
-    }
-
-    const powerCoords = [
-      [640, 190],
-      [640, 590],
-    ];
-    for (const [x, y] of powerCoords) {
-      const sprite = scene.add
-        .circle(x, y, 16, 0x38e58c, 0.94)
-        .setStrokeStyle(3, 0xffffff, 0.95)
-        .setDepth(12);
-      scene.tweens.add({
-        targets: sprite,
-        scale: 1.18,
-        duration: 460,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
-      this.orbs.push({ x, y, isPower: true, collected: false, sprite });
-    }
-
-    this.hunterAura = scene.add
-      .circle(640, 443, 36, 0x38e58c, 0.14)
-      .setStrokeStyle(2.5, 0x38e58c, 0.9)
-      .setVisible(false)
-      .setDepth(21);
-
-    this.creepers = [
-      this.makeCreeper(scene, 240, 300, 162, 120),
-      this.makeCreeper(scene, 1040, 440, -158, -128),
-    ];
-
-    ctx.player.setPosition(640, 455).setScale(0.74).setDepth(24);
-    ctx.playerShadow.setPosition(640, 459).setScale(0.72).setDepth(23);
-  }
-
-  update(ctx: ArenaContext, dtSec: number, timeRemainingSec: number): void {
-    if (this.finished) {
-      return;
-    }
-
-    this.reaperPowerTimer = Math.max(0, this.reaperPowerTimer - dtSec);
-    this.afterimageTimer = Math.max(0, this.afterimageTimer - dtSec);
-    this.hitCooldown = Math.max(0, this.hitCooldown - dtSec);
-
-    let vx = (ctx.input.right ? 1 : 0) - (ctx.input.left ? 1 : 0);
-    let vy = (ctx.input.down ? 1 : 0) - (ctx.input.up ? 1 : 0);
-    if (vx !== 0 && vy !== 0) {
-      vx *= 0.7071;
-      vy *= 0.7071;
-    }
-
-    if (ctx.input.dashPressed) {
-      ctx.triggerMatrixDash(vx, vy, { speed: 640, durationSec: 0.17, cooldownSec: 1.15 });
-    }
-
-    const speed = this.reaperPowerTimer > 0 ? 350 : 300;
-    const dashVel = ctx.getDashVelocity();
-    const moveVx = ctx.isDashing() ? dashVel.vx : vx * speed;
-    const moveVy = ctx.isDashing() ? dashVel.vy : vy * speed;
-
-    // Axis-separated movement so Roberto/Carla glide & dash cleanly around maze walls
-    const beforeX = ctx.player.x;
-    const beforeY = ctx.player.y;
-    ctx.setPlayerMotion(moveVx, 0, dtSec, this.bounds);
-    if (this.hitsAnyWall(ctx.player.x, ctx.player.y)) {
-      ctx.player.x = beforeX;
-      ctx.playerShadow.x = beforeX;
-    }
-    ctx.setPlayerMotion(0, moveVy, dtSec, this.bounds);
-    if (this.hitsAnyWall(ctx.player.x, ctx.player.y)) {
-      ctx.player.y = beforeY;
-      ctx.playerShadow.y = beforeY + 4;
-    }
-
-    if (this.hunterAura) {
-      this.hunterAura.setVisible(this.reaperPowerTimer > 0);
-      this.hunterAura.setPosition(ctx.player.x, ctx.player.y - 16);
-    }
-
-    if (this.reaperPowerTimer > 0 && (vx !== 0 || vy !== 0) && this.afterimageTimer <= 0) {
-      this.afterimageTimer = 0.13;
-      ctx.spawnAfterimage(0x38e58c);
-    }
-
-    for (const orb of this.orbs) {
-      if (orb.collected) {
-        continue;
-      }
-      if (Phaser.Math.Distance.Between(ctx.player.x, ctx.player.y - 12, orb.x, orb.y) <= 36) {
-        orb.collected = true;
-        orb.sprite.destroy();
-        const combo = ctx.addCombo();
-        if (orb.isPower) {
-          this.reaperPowerTimer = 6.5;
-          ctx.hitStop(42);
-          ctx.sfx.playPowerup();
-          ctx.flashScreen(0x38e58c, 0.16, 170);
-          ctx.spawnPulseRing(orb.x, orb.y, 145, 0x38e58c);
-          ctx.spawnFloatingText(orb.x, orb.y - 26, 'MODO REAPER ATIVO! CACE OS CREEPERS!', '#38E58C');
-        } else {
-          this.collectedDots += 1;
-          ctx.sfx.playHit(combo);
-          ctx.spawnBurst(orb.x, orb.y, 0xe8a849, 7);
-        }
-      }
-    }
-
-    for (const bot of this.creepers) {
-      if (!bot.alive) {
-        continue;
-      }
-      bot.body.setFillStyle(this.reaperPowerTimer > 0 ? 0x38a3e5 : 0xe05a4f, 0.94);
-      const speedMult = this.reaperPowerTimer > 0 ? 0.85 : 1.0;
-      bot.x += bot.vx * speedMult * dtSec;
-      bot.y += bot.vy * speedMult * dtSec;
-      if (bot.x <= 160 || bot.x >= 1120) bot.vx = -bot.vx;
-      if (bot.y <= 160 || bot.y >= 620) bot.vy = -bot.vy;
-      bot.container.setPosition(bot.x, bot.y);
-
-      if (Phaser.Math.Distance.Between(ctx.player.x, ctx.player.y - 12, bot.x, bot.y) <= 38) {
-        if (this.reaperPowerTimer > 0) {
-          bot.alive = false;
-          bot.container.destroy();
-          const combo = ctx.addCombo();
-          ctx.hitStop(55);
-          ctx.sfx.playPowerup();
-          ctx.flashScreen(0x38e58c, 0.2, 180);
-          ctx.shakeCamera(0.006, 140);
-          ctx.spawnPulseRing(bot.x, bot.y, 110, 0x38e58c);
-          ctx.spawnBurst(bot.x, bot.y, 0x38e58c, 18);
-          ctx.spawnFloatingText(bot.x, bot.y - 24, `CREEPER PURGADO x${combo}!`, '#38E58C');
-        } else if (this.hitCooldown <= 0) {
-          this.lives -= 1;
-          this.hitCooldown = 1.4;
-          ctx.resetCombo();
-          ctx.sfx.playError();
-          ctx.flashScreen(0xe05a4f, 0.18, 160);
-          ctx.shakeCamera(0.008, 150);
-          ctx.spawnBurst(ctx.player.x, ctx.player.y - 12, 0xe05a4f, 14);
-          ctx.spawnFloatingText(ctx.player.x, ctx.player.y - 36, 'CREEPER INFECTOU!', '#FF9C94');
-          ctx.player.setPosition(640, 455);
-          ctx.playerShadow.setPosition(640, 459);
-        }
-      }
-    }
-
-    const aliveCreepers = this.creepers.filter((c) => c.alive).length;
-    ctx.updateHud({
-      progressPercent: Math.round((this.collectedDots / this.targetDots) * 100),
-      progressLabel: `PACOTES: ${this.collectedDots}/${this.targetDots} · BOTS: ${aliveCreepers}`,
-      timeRemainingSec,
-      statusText:
-        this.reaperPowerTimer > 0
-          ? `MODO REAPER: ${this.reaperPowerTimer.toFixed(1)}s`
-          : `INTEGRIDADE: ${this.lives}/3`,
-      statusColorHex: this.reaperPowerTimer > 0 ? '#38E58C' : '#E8A849',
-    });
-
-    if (this.collectedDots >= this.targetDots || aliveCreepers === 0) {
-      this.finished = true;
-      ctx.finish({
-        passed: true,
-        scoreBonus: (this.lives + (2 - aliveCreepers)) * 8,
-        summaryMetric:
-          aliveCreepers === 0
-            ? 'Todos os bots Creeper (1971) foram purgados pelo antivírus Reaper (1972) no labirinto!'
-            : 'Todos os 12 pacotes de integridade da ARPANET foram recuperados no labirinto!',
-      });
-    } else if (this.lives <= 0 || timeRemainingSec <= 0) {
-      this.finished = true;
-      ctx.finish({
-        passed: false,
-        scoreBonus: 0,
-        summaryMetric: 'Os bots Creeper dominaram o labirinto antes da limpeza pelo Reaper',
-      });
-    }
-  }
-
-  private hitsAnyWall(x: number, y: number): boolean {
-    for (const w of this.walls) {
-      if (x >= w.x - 16 && x <= w.x + w.width + 16 && y >= w.y - 10 && y <= w.y + w.height + 20) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private makeCreeper(scene: Phaser.Scene, x: number, y: number, vx: number, vy: number): CreeperBot {
-    const body = scene.add.rectangle(0, 0, 34, 34, 0xe05a4f, 0.94).setStrokeStyle(2, 0xffffff, 0.85);
-    const eyeLeft = scene.add.rectangle(-7, -4, 6, 6, 0x0a0e12, 0.95);
-    const eyeRight = scene.add.rectangle(7, -4, 6, 6, 0x0a0e12, 0.95);
-    const glintL = scene.add.rectangle(-6, -5, 2, 2, 0xffd166, 1);
-    const glintR = scene.add.rectangle(8, -5, 2, 2, 0xffd166, 1);
-    const mouth = scene.add.rectangle(0, 7, 12, 4, 0x0a0e12, 0.9);
-    const label = scene.add
-      .text(0, -25, 'CREEPER', {
-        fontFamily: '"Cascadia Code", Consolas, monospace',
-        fontSize: '9px',
-        fontStyle: 'bold',
-        color: '#FF9C94',
-        backgroundColor: '#0A0E12',
-        padding: { x: 3, y: 1 },
-      })
-      .setOrigin(0.5);
-    const container = scene.add
-      .container(x, y, [body, eyeLeft, eyeRight, glintL, glintR, mouth, label])
-      .setDepth(20);
-    return { x, y, vx, vy, alive: true, container, body };
-  }
-
-  destroy(): void {
-    this.hunterAura?.destroy();
-    for (const o of this.orbs) {
-      if (!o.collected) o.sprite.destroy();
-    }
-    for (const c of this.creepers) {
-      if (c.alive) c.container.destroy();
-    }
-    this.orbs = [];
-    this.creepers = [];
-  }
-}
-
-// ============================================================================
-// MÁQUINA 04 — MISSÃO MUNDIAL: PACKET DEFENDER (ILOVEYOU & CODE RED, 1990–2010)
-// ============================================================================
-
-interface IncomingPacket {
-  readonly lane: number;
-  readonly isMalicious: boolean;
-  readonly disguised: boolean;
-  revealed: boolean;
-  readonly trueLabel: string;
-  readonly speed: number;
+interface DataBolt {
   x: number;
-  readonly y: number;
+  y: number;
+  vx: number;
+  vy: number;
+  readonly sprite: Phaser.GameObjects.Rectangle;
+}
+
+interface IntelOrb {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  readonly tag: string;
   readonly container: Phaser.GameObjects.Container;
-  readonly bg: Phaser.GameObjects.Rectangle;
-  readonly txt: Phaser.GameObjects.Text;
 }
 
 export class PacketDefenderMode implements ArenaMode {
-  readonly title = 'PACKET DEFENDER — Firewall Heurístico (ILOVEYOU & Code Red)';
-  readonly subtitle = 'MÁQUINA 04 · INTERNET & CONECTIVIDADE · TRIAGEM HEURÍSTICA';
+  readonly title = 'AHO-CORASICK OVERDRIVE — Arena Shooter & Intel (2000s)';
+  readonly subtitle = 'MÁQUINA 04 · INTERNET · BUSCA MULTIPADRÃO O(n+m+z)';
   readonly objectiveText =
-    'Dispare Quarentena (ESPAÇO) nos pacotes vermelhos! Atenção: Trojans disfarçados revelam o vírus ao cruzar o Scanner Heurístico central!';
-  readonly controlsText = 'W / S ou ↑ / ↓: Trocar Faixa · ESPAÇO: Feixe de Quarentena';
+    'Mova-se livremente, abata ameaças vermelhas e consuma 16 Orbes de Informação! Preserve HTTPS verde.';
+  readonly controlsText = 'WASD 360° · ESPAÇO ou Clique Atirar · SHIFT Dash';
   readonly accentColor = 0xe8a849;
-  readonly durationSec = 38;
+  readonly durationSec = 48;
+  readonly supportsDash = true;
 
-  private readonly lanesY = [245, 395, 545];
-  private readonly scannerX = 685;
-  private readonly laneBounds = new Phaser.Geom.Rectangle(240, 200, 1, 420);
-  private readonly targetThreats = 9;
+  private readonly arenaBounds = new Phaser.Geom.Rectangle(96, 136, 1088, 520);
+  private readonly intelTags = ['SIG:VBS', 'CVE-01', 'AHO-O(n)', 'TLS-1.2', 'AES-256', 'IDS-DPI'];
 
-  private currentLane = 1;
-  private laneSwitchCooldown = 0;
+  private targets: NetTarget[] = [];
+  private bolts: DataBolt[] = [];
+  private orbs: IntelOrb[] = [];
+  private scannerGraphics?: Phaser.GameObjects.Graphics;
+  private algoBanner?: Phaser.GameObjects.Text;
+
+  private aimAngle = 0;
   private fireCooldown = 0;
-  private spawnTimer = 0.55;
-  private packets: IncomingPacket[] = [];
-  private fiberGraphics?: Phaser.GameObjects.Graphics;
-  private fiberOffset = 0;
-  private blockedThreats = 0;
-  private serverHp = 4;
+  private spawnTimer = 0.6;
+  private orbsCollected = 0;
+  private readonly targetOrbs = 16;
+  private integrity = 4;
+  private maxIntegrity = 4;
+  private falsePositives = 0;
+  private breaches = 0;
+  private ahoTriggered = false;
   private finished = false;
 
   create(ctx: ArenaContext): void {
     const { scene } = ctx;
     this.finished = false;
-    this.packets = [];
-    this.blockedThreats = 0;
-    this.serverHp = 4 + ctx.modifiers.extraShieldCharges;
-    this.currentLane = 1;
-    this.laneSwitchCooldown = 0;
+    this.targets = [];
+    this.bolts = [];
+    this.orbs = [];
+    this.orbsCollected = 0;
+    this.maxIntegrity = 4 + ctx.modifiers.extraShieldCharges;
+    this.integrity = this.maxIntegrity;
+    this.falsePositives = 0;
+    this.breaches = 0;
+    this.ahoTriggered = false;
     this.fireCooldown = 0;
-    this.fiberOffset = 0;
+    this.spawnTimer = 0.5;
+    this.aimAngle = 0;
 
-    scene.add.image(0, 0, 'era01-bg-far').setOrigin(0, 0).setAlpha(0.35).setDepth(1);
-    this.fiberGraphics = scene.add.graphics().setDepth(5);
+    scene.add.image(0, 0, 'arena-internet2000-bg').setOrigin(0, 0).setDepth(1);
+    this.scannerGraphics = scene.add.graphics().setDepth(9);
 
-    const g = scene.add.graphics().setDepth(4);
-    for (const y of this.lanesY) {
-      g.fillStyle(0x0c141d, 0.88);
-      g.fillRect(180, y - 48, 1020, 96);
-      g.lineStyle(1, 0x38e58c, 0.28);
-      g.strokeRect(180, y - 48, 1020, 96);
-      g.lineStyle(1, 0x26384a, 0.5);
-      g.lineBetween(185, y, 1195, y);
-    }
-
-    g.fillStyle(0xe8a849, 0.08);
-    g.fillRect(this.scannerX - 18, 185, 36, 420);
-    g.lineStyle(2, 0xe8a849, 0.85);
-    g.lineBetween(this.scannerX, 185, this.scannerX, 605);
-    scene.add
-      .text(this.scannerX, 174, 'SCANNER HEURÍSTICO', {
+    this.algoBanner = scene.add
+      .text(640, 128, 'MOTOR: BUSCA INGÊNUA O(n·m)  ·  COLETA 5 ORBES P/ EVOLUIR', {
         fontFamily: '"Cascadia Code", Consolas, monospace',
-        fontSize: '10px',
+        fontSize: '11px',
         fontStyle: 'bold',
         color: '#E8A849',
         backgroundColor: '#0A1017',
-        padding: { x: 6, y: 2 },
+        padding: { x: 10, y: 3 },
       })
       .setOrigin(0.5)
-      .setDepth(14);
+      .setDepth(30);
 
-    g.fillStyle(0x163829, 0.9);
-    g.fillRect(110, 185, 70, 420);
-    g.lineStyle(2, 0x38e58c, 0.95);
-    g.strokeRect(110, 185, 70, 420);
+    ctx.player.setPosition(640, 392).setScale(0.66).setDepth(24);
+    ctx.playerShadow.setPosition(640, 395).setScale(0.68).setDepth(23);
 
-    scene.add
-      .text(145, 395, 'LAN\nCORP', {
-        fontFamily: '"Cascadia Code", Consolas, monospace',
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: '#38E58C',
-        align: 'center',
-      })
-      .setOrigin(0.5)
-      .setDepth(6);
-
-    ctx.player.setPosition(240, this.lanesY[this.currentLane] + 28).setScale(0.82).setDepth(24);
-    ctx.playerShadow.setPosition(240, this.lanesY[this.currentLane] + 32).setScale(0.8).setDepth(23);
+    this.spawnTarget(scene, 'codered');
+    this.spawnTarget(scene, 'iloveyou');
+    ctx.showConceptTicker('ABATA WORMS E CONSUMA OS ORBES PARA ATIVAR AHO-CORASICK O(n+m+z)!', '#E8A849');
   }
 
   update(ctx: ArenaContext, dtSec: number, timeRemainingSec: number): void {
-    if (this.finished) {
-      return;
-    }
+    if (this.finished) return;
 
-    this.laneSwitchCooldown = Math.max(0, this.laneSwitchCooldown - dtSec);
     this.fireCooldown = Math.max(0, this.fireCooldown - dtSec);
 
-    this.fiberOffset = (this.fiberOffset + dtSec * 140) % 64;
-    if (this.fiberGraphics) {
-      this.fiberGraphics.clear();
-      this.fiberGraphics.fillStyle(0x38e58c, 0.24);
-      for (const y of this.lanesY) {
-        for (let x = 1190 - this.fiberOffset; x > 190; x -= 64) {
-          this.fiberGraphics.fillRect(x, y - 1, 14, 2);
-        }
-      }
-      const scanPulse = 0.08 + Math.sin(this.fiberOffset * 0.1) * 0.05;
-      this.fiberGraphics.fillStyle(0xe8a849, scanPulse);
-      this.fiberGraphics.fillRect(this.scannerX - 24, 185, 48, 420);
+    const ix = (ctx.input.right ? 1 : 0) - (ctx.input.left ? 1 : 0);
+    const iy = (ctx.input.down ? 1 : 0) - (ctx.input.up ? 1 : 0);
+    if (ctx.input.dashPressed) {
+      ctx.triggerMatrixDash(ix, iy, { speed: 860, durationSec: 0.18, cooldownSec: 0.78, tint: 0xe8a849 });
+    }
+    if (ctx.isDashing()) {
+      const dv = ctx.getDashVelocity();
+      ctx.setPlayerMotion(dv.vx, dv.vy, dtSec, this.arenaBounds);
+    } else {
+      const mag = Math.hypot(ix, iy) || 1;
+      ctx.setPlayerMotion((ix / mag) * 340, (iy / mag) * 340, dtSec, this.arenaBounds);
     }
 
-    if (this.laneSwitchCooldown <= 0) {
-      if (ctx.input.up && this.currentLane > 0) {
-        ctx.spawnAfterimage(0xe8a849);
-        this.currentLane -= 1;
-        this.laneSwitchCooldown = 0.14;
-      } else if (ctx.input.down && this.currentLane < 2) {
-        ctx.spawnAfterimage(0xe8a849);
-        this.currentLane += 1;
-        this.laneSwitchCooldown = 0.14;
-      }
-    }
+    const px = ctx.player.x;
+    const py = ctx.player.y - 26;
+    const scanRadius = 225 * ctx.modifiers.pulseRadiusMultiplier;
 
-    const targetY = this.lanesY[this.currentLane] + 28;
-    const dy = (targetY - ctx.player.y) * 16;
-    ctx.setPlayerMotion(0, dy, dtSec, this.laneBounds);
-
-    if (ctx.input.actionPressed && this.fireCooldown <= 0) {
-      this.fireCooldown = 0.22;
-      ctx.sfx.playDash();
-      const laneY = this.lanesY[this.currentLane];
-      const beamOuter = ctx.scene.add.rectangle(725, laneY, 930, 14, 0x38e58c, 0.26).setDepth(19);
-      const beamCore = ctx.scene.add.rectangle(725, laneY, 930, 5, 0xedf2f4, 0.92).setDepth(20);
-      ctx.scene.tweens.add({
-        targets: [beamOuter, beamCore],
-        alpha: 0,
-        duration: 180,
-        onComplete: () => {
-          beamOuter.destroy();
-          beamCore.destroy();
-        },
-      });
-
-      const lanePackets = this.packets
-        .filter((p) => p.lane === this.currentLane && p.x > 220)
-        .sort((a, b) => a.x - b.x);
-      const hit = lanePackets[0];
-
-      if (hit) {
-        if (hit.isMalicious) {
-          this.blockedThreats += 1;
-          const combo = ctx.addCombo();
-          ctx.hitStop(34);
-          ctx.sfx.playHit(combo);
-          ctx.spawnPulseRing(hit.x, hit.y, 75, 0x38e58c);
-          ctx.spawnBurst(hit.x, hit.y, 0x38e58c, 14);
-          ctx.spawnFloatingText(
-            hit.x,
-            hit.y - 26,
-            combo >= 2 ? `QUARENTENA x${combo}!` : 'QUARENTENA OK!',
-            '#38E58C'
-          );
-        } else {
-          this.serverHp -= 1;
-          ctx.resetCombo();
-          ctx.sfx.playError();
-          ctx.flashScreen(0xe8a849, 0.14, 140);
-          ctx.shakeCamera(0.006, 120);
-          ctx.spawnBurst(hit.x, hit.y, 0xe8a849, 10);
-          ctx.spawnFloatingText(hit.x, hit.y - 26, 'FALSO POSITIVO!', '#E8A849');
-        }
-        hit.container.destroy();
-        this.packets = this.packets.filter((p) => p !== hit);
+    // Determine aim direction: mouse pointer when moved, otherwise smart-lock nearest hostile or movement vector
+    if (ctx.input.pointerActive && ctx.input.pointerDown) {
+      this.aimAngle = Math.atan2(ctx.input.pointerY - py, ctx.input.pointerX - px);
+    } else {
+      const nearestHostile = this.findNearestHostile(px, py);
+      if (nearestHostile) {
+        this.aimAngle = Math.atan2(nearestHostile.y - py, nearestHostile.x - px);
+      } else if (ix !== 0 || iy !== 0) {
+        this.aimAngle = Math.atan2(iy, ix);
       }
     }
 
+    // Algorithm tier driven by consumed Intel Orbs!
+    const tier: 1 | 2 | 3 = this.orbsCollected >= 10 ? 3 : this.orbsCollected >= 5 ? 2 : 1;
+    if (tier === 3 && !this.ahoTriggered) {
+      this.ahoTriggered = true;
+      ctx.sfx.playPowerup();
+      ctx.flashScreen(0x38e58c, 0.2, 220);
+      ctx.spawnPulseRing(px, py, 200, 0x38e58c);
+      ctx.showConceptTicker('AUTÔMATO AHO-CORASICK O(n+m+z) ATIVO · FEIXE MULTIPADRÃO!', '#38E58C');
+    }
+
+    if (this.algoBanner) {
+      if (tier === 3) {
+        this.algoBanner
+          .setText('MOTOR: AHO-CORASICK O(n+m+z) · FEIXE TRIPLO MULTIPADRÃO ATIVO!')
+          .setColor('#38E58C');
+      } else if (tier === 2) {
+        this.algoBanner
+          .setText(`MOTOR: HEURÍSTICA INDEXADA (2x) · ${10 - this.orbsCollected} ORBES P/ AHO-CORASICK`)
+          .setColor('#4FC3F7');
+      } else {
+        this.algoBanner
+          .setText(`MOTOR: BUSCA INGÊNUA O(n·m) · ${5 - this.orbsCollected} ORBES P/ EVOLUIR`)
+          .setColor('#E8A849');
+      }
+    }
+
+    // Shoot on SPACE (hold or tap) or Mouse Click
+    const wantsFire = ctx.input.actionPressed || ctx.input.actionHeld || ctx.input.pointerDown;
+    if (wantsFire && this.fireCooldown <= 0) {
+      this.fireCooldown = tier === 3 ? 0.16 : tier === 2 ? 0.22 : 0.26;
+      this.fireBolts(ctx, px, py, tier);
+    }
+
+    // Spawn waves around arena edges
     this.spawnTimer -= dtSec;
-    if (this.spawnTimer <= 0) {
-      this.spawnTimer = 0.88;
-      this.spawnPacket(ctx.scene);
+    if (this.spawnTimer <= 0 && this.targets.length < 7) {
+      this.spawnTimer = Math.max(0.85, 1.55 - this.orbsCollected * 0.03);
+      const roll = Math.random();
+      const kind: NetTarget['kind'] =
+        roll < 0.22 ? 'legit' : roll < 0.5 ? 'iloveyou' : roll < 0.78 ? 'codered' : 'blaster';
+      this.spawnTarget(ctx.scene, kind);
     }
 
-    const remaining: IncomingPacket[] = [];
-    for (const pkt of this.packets) {
-      pkt.x -= pkt.speed * dtSec;
-      pkt.container.setPosition(pkt.x, pkt.y);
-
-      if (pkt.disguised && !pkt.revealed && pkt.x <= this.scannerX) {
-        pkt.revealed = true;
-        pkt.bg.setStrokeStyle(2.5, 0xe05a4f, 1).setFillStyle(0x281014, 0.96);
-        pkt.txt.setText(pkt.trueLabel).setColor('#FF9C94');
-        ctx.spawnPulseRing(this.scannerX, pkt.y, 46, 0xe05a4f);
-        ctx.spawnFloatingText(this.scannerX, pkt.y - 30, 'TROJAN REVELADO!', '#FF9C94');
-      }
-
-      if (pkt.x <= 190) {
-        if (pkt.isMalicious) {
-          this.serverHp -= 1;
-          ctx.resetCombo();
-          ctx.sfx.playError();
-          ctx.flashScreen(0xe05a4f, 0.16, 150);
-          ctx.shakeCamera(0.008, 150);
-          ctx.spawnBurst(185, pkt.y, 0xe05a4f, 14);
-          ctx.spawnFloatingText(235, pkt.y - 20, 'INVASÃO NA LAN!', '#FF9C94');
-        } else {
-          ctx.spawnFloatingText(225, pkt.y - 20, 'TRÁFEGO LEGÍTIMO OK', '#38E58C');
-        }
-        pkt.container.destroy();
+    // Update bolts
+    const aliveBolts: DataBolt[] = [];
+    for (const b of this.bolts) {
+      b.x += b.vx * dtSec;
+      b.y += b.vy * dtSec;
+      b.sprite.setPosition(b.x, b.y);
+      if (b.x < 70 || b.x > 1210 || b.y < 110 || b.y > 670) {
+        b.sprite.destroy();
         continue;
       }
-      remaining.push(pkt);
+
+      let hit = false;
+      for (const t of this.targets) {
+        if (t.hp <= 0) continue;
+        if (Math.hypot(b.x - t.x, b.y - t.y) <= 34) {
+          hit = true;
+          if (t.kind === 'legit') {
+            t.hp = 0;
+            this.falsePositives += 1;
+            this.integrity = Math.max(0, this.integrity - 1);
+            ctx.resetCombo();
+            ctx.sfx.playError();
+            ctx.flashScreen(0xe05a4f, 0.16, 150);
+            ctx.shakeCamera(0.007, 130);
+            ctx.spawnFloatingText(t.x, t.y - 20, 'FALSO POSITIVO! HTTPS', '#FF9C94');
+            ctx.showConceptTicker('FALSO POSITIVO · BLOQUEAR HTTPS VIOLA DISPONIBILIDADE!', '#FF9C94');
+          } else {
+            t.hp -= 1;
+            if (t.hp <= 0) {
+              const combo = ctx.addCombo();
+              ctx.hitStop(20);
+              ctx.sfx.playHit(combo);
+              ctx.spawnBurst(t.x, t.y, tier === 3 ? 0x38e58c : 0xe8a849, 12);
+              this.spawnIntelOrb(ctx.scene, t.x, t.y);
+              if (t.kind === 'blaster') {
+                this.spawnIntelOrb(ctx.scene, t.x + 18, t.y - 12);
+              }
+            } else {
+              ctx.sfx.playLock(2);
+              ctx.spawnBurst(t.x, t.y, 0xe8a849, 6);
+            }
+          }
+          break;
+        }
+      }
+
+      if (hit) {
+        b.sprite.destroy();
+      } else {
+        aliveBolts.push(b);
+      }
     }
-    this.packets = remaining;
+    this.bolts = aliveBolts;
+
+    // Update targets & heuristic scanner reveal
+    const aliveTargets: NetTarget[] = [];
+    for (const t of this.targets) {
+      if (t.hp <= 0) {
+        t.container.destroy();
+        continue;
+      }
+
+      if (t.kind !== 'legit') {
+        const ang = Math.atan2(py - t.y, px - t.x);
+        const spd = t.kind === 'codered' ? 132 : t.kind === 'blaster' ? 98 : 108;
+        t.vx = Phaser.Math.Linear(t.vx, Math.cos(ang) * spd, dtSec * 1.4);
+        t.vy = Phaser.Math.Linear(t.vy, Math.sin(ang) * spd, dtSec * 1.4);
+      }
+      t.x += t.vx * dtSec;
+      t.y += t.vy * dtSec;
+      t.container.setPosition(t.x, t.y);
+
+      const distToPlayer = Math.hypot(t.x - px, t.y - py);
+      if (t.kind === 'iloveyou' && !t.revealed && distToPlayer <= scanRadius) {
+        t.revealed = true;
+        t.body.setFillStyle(0x3a1419, 0.96).setStrokeStyle(2.5, 0xe05a4f, 1);
+        t.label.setText('ILOVEYOU.vbs').setColor('#FF9C94');
+        ctx.spawnFloatingText(t.x, t.y - 24, 'TROJAN .VBS DETECTADO!', '#E8A849');
+      }
+
+      if (t.kind === 'legit') {
+        if (t.x < 80 || t.x > 1200 || t.y < 115 || t.y > 670) {
+          t.container.destroy();
+          continue;
+        }
+      } else if (distToPlayer <= 34 && !ctx.isDashing()) {
+        this.breaches += 1;
+        this.integrity = Math.max(0, this.integrity - 1);
+        ctx.resetCombo();
+        ctx.sfx.playError();
+        ctx.flashScreen(0xe05a4f, 0.18, 160);
+        ctx.shakeCamera(0.008, 140);
+        ctx.spawnFloatingText(px, py - 36, 'INFECÇÃO! -1 INTEGRIDADE', '#FF9C94');
+        t.container.destroy();
+        continue;
+      }
+
+      aliveTargets.push(t);
+    }
+    this.targets = aliveTargets;
+
+    // Update magnetic Intel Orbs (Consume Information -> High Score + APA Overdrive!)
+    const aliveOrbs: IntelOrb[] = [];
+    const magnetRange = 175 * ctx.modifiers.pulseRadiusMultiplier;
+    for (const orb of this.orbs) {
+      const dist = Math.hypot(px - orb.x, py - orb.y);
+      if (dist <= magnetRange) {
+        const ang = Math.atan2(py - orb.y, px - orb.x);
+        orb.vx = Math.cos(ang) * 460;
+        orb.vy = Math.sin(ang) * 460;
+      } else {
+        orb.vx *= 0.94;
+        orb.vy *= 0.94;
+      }
+      orb.x = Phaser.Math.Clamp(orb.x + orb.vx * dtSec, 110, 1170);
+      orb.y = Phaser.Math.Clamp(orb.y + orb.vy * dtSec, 150, 640);
+      orb.container.setPosition(orb.x, orb.y);
+
+      if (dist <= 36) {
+        this.orbsCollected += 1;
+        const combo = ctx.addCombo();
+        ctx.sfx.playLock(Math.min(6, (this.orbsCollected % 6) + 1));
+        ctx.spawnBurst(orb.x, orb.y, 0x38e58c, 8);
+        ctx.spawnFloatingText(orb.x, orb.y - 18, `+${orb.tag} x${combo}`, '#38E58C');
+        orb.container.destroy();
+        continue;
+      }
+      aliveOrbs.push(orb);
+    }
+    this.orbs = aliveOrbs;
+
+    this.drawScannerAndAim(px, py, scanRadius, tier);
 
     ctx.updateHud({
-      progressPercent: Math.round((this.blockedThreats / this.targetThreats) * 100),
-      progressLabel: `AMEAÇAS BLOQUEADAS: ${this.blockedThreats} / ${this.targetThreats}`,
+      progressPercent: Math.round((this.orbsCollected / this.targetOrbs) * 100),
+      progressLabel: `INTEL COLETADA: ${this.orbsCollected} / ${this.targetOrbs}`,
       timeRemainingSec,
-      statusText: `INTEGRIDADE DA REDE: ${this.serverHp}/4`,
-      statusColorHex: this.serverHp > 1 ? '#38E58C' : '#FF9C94',
+      statusText: `INTEGRIDADE: ${this.integrity}/${this.maxIntegrity} · ${tier === 3 ? 'AHO-CORASICK O(n+m+z)' : `NÍVEL ${tier}`}`,
+      statusColorHex: this.integrity > 1 ? '#38E58C' : '#FF9C94',
     });
 
-    if (this.blockedThreats >= this.targetThreats) {
+    if (this.orbsCollected >= this.targetOrbs) {
       this.finished = true;
       ctx.finish({
         passed: true,
-        scoreBonus: this.serverHp * 8,
-        summaryMetric:
-          '9 ameaças (ILOVEYOU .TXT.vbs, Trojans disfarçados e Code Red) contidas sem derrubar a LAN',
+        scoreBonus: this.integrity * 10 + (this.falsePositives === 0 ? 18 : 0),
+        summaryMetric: `${this.orbsCollected} Orbes de Assinatura coletados com motor Aho-Corasick O(n+m+z) e ${this.falsePositives} falsos positivos!`,
+        diagnosticTag: 'CLEAN_CONTAINMENT',
       });
-    } else if (this.serverHp <= 0 || timeRemainingSec <= 0) {
+    } else if (this.integrity <= 0 || timeRemainingSec <= 0) {
       this.finished = true;
+      const tag: ArenaDiagnosticTag =
+        this.falsePositives > this.breaches
+          ? 'FALSE_POSITIVE_OVERBLOCK'
+          : this.breaches > 0
+            ? 'FALSE_NEGATIVE_BREACH'
+            : 'SCALE_TIMEOUT';
       ctx.finish({
         passed: false,
         scoreBonus: 0,
         summaryMetric:
-          this.serverHp <= 0
-            ? 'Tempestade de e-mails e worms HTTP comprometeu o servidor corporativo'
-            : `Apenas ${this.blockedThreats}/${this.targetThreats} ameaças bloqueadas`,
+          tag === 'FALSE_POSITIVE_OVERBLOCK'
+            ? `${this.falsePositives} falsos positivos em tráfego HTTPS legítimo derrubaram a rede`
+            : `Apenas ${this.orbsCollected}/${this.targetOrbs} Orbes de Assinatura coletados antes do colapso`,
+        diagnosticTag: tag,
       });
     }
   }
 
-  private spawnPacket(scene: Phaser.Scene): void {
-    const lane = Math.floor(Math.random() * 3);
-    const isMalicious = Math.random() < 0.65;
-    const disguised = isMalicious && Math.random() < 0.42;
-    const badLabels = ['LOVE.TXT.vbs', '/default.ida?', 'FATURA.PDF.vbs'];
-    const goodLabels = ['HTTPS TLS', 'ATA-2001.pdf', 'GET /index'];
-    const trueLabel = isMalicious
-      ? badLabels[Math.floor(Math.random() * badLabels.length)]
-      : goodLabels[Math.floor(Math.random() * goodLabels.length)];
+  private fireBolts(ctx: ArenaContext, px: number, py: number, tier: 1 | 2 | 3): void {
+    const angles =
+      tier === 3
+        ? [this.aimAngle - 0.22, this.aimAngle, this.aimAngle + 0.22]
+        : tier === 2
+          ? [this.aimAngle - 0.1, this.aimAngle + 0.1]
+          : [this.aimAngle];
 
-    const initialLabel = disguised ? 'ANEXO.PDF ?' : trueLabel;
-    const initialColor = disguised ? 0xe8a849 : isMalicious ? 0xe05a4f : 0x38e58c;
-    const initialHex = disguised ? '#E8A849' : isMalicious ? '#FF9C94' : '#38E58C';
+    ctx.sfx.playDash();
+    for (const a of angles) {
+      const bolt = ctx.scene.add
+        .rectangle(px + Math.cos(a) * 24, py + Math.sin(a) * 24, 18, 6, tier === 3 ? 0x38e58c : 0xe8a849, 1)
+        .setRotation(a)
+        .setDepth(21);
+      this.bolts.push({
+        x: bolt.x,
+        y: bolt.y,
+        vx: Math.cos(a) * 760,
+        vy: Math.sin(a) * 760,
+        sprite: bolt,
+      });
+    }
+  }
 
-    const bg = scene.add.rectangle(0, 0, 152, 42, 0x0b1219, 0.96).setStrokeStyle(2, initialColor, 1);
-    const txt = scene.add
-      .text(0, 0, initialLabel, {
+  private findNearestHostile(px: number, py: number): NetTarget | null {
+    let best: NetTarget | null = null;
+    let bestD = Infinity;
+    for (const t of this.targets) {
+      if (t.kind === 'legit' || t.hp <= 0) continue;
+      const d = Math.hypot(t.x - px, t.y - py);
+      if (d < bestD) {
+        bestD = d;
+        best = t;
+      }
+    }
+    return best;
+  }
+
+  private spawnTarget(scene: Phaser.Scene, kind: NetTarget['kind']): void {
+    const edge = Math.floor(Math.random() * 4);
+    const x = edge === 0 ? 105 : edge === 1 ? 1175 : 180 + Math.random() * 920;
+    const y = edge === 2 ? 148 : edge === 3 ? 640 : 180 + Math.random() * 420;
+    const toCenter = Math.atan2(392 - y, 640 - x);
+
+    const isLegit = kind === 'legit';
+    const isDisguised = kind === 'iloveyou';
+    const w = kind === 'blaster' ? 108 : 118;
+    const body = scene.add
+      .rectangle(
+        0,
+        0,
+        w,
+        34,
+        isLegit ? 0x0e2a22 : isDisguised ? 0x262112 : 0x361318,
+        0.95
+      )
+      .setStrokeStyle(2, isLegit ? 0x38e58c : isDisguised ? 0xe8a849 : 0xe05a4f, 0.96);
+
+    const textStr =
+      kind === 'legit'
+        ? 'HTTPS · OK'
+        : kind === 'iloveyou'
+          ? 'ANEXO.PDF ?'
+          : kind === 'codered'
+            ? 'CODE RED'
+            : 'BLASTER [2x]';
+
+    const label = scene.add
+      .text(0, 0, textStr, {
         fontFamily: '"Cascadia Code", Consolas, monospace',
-        fontSize: '12px',
+        fontSize: '11px',
         fontStyle: 'bold',
-        color: initialHex,
+        color: isLegit ? '#38E58C' : isDisguised ? '#E8A849' : '#FF9C94',
       })
       .setOrigin(0.5);
 
-    const y = this.lanesY[lane];
-    const container = scene.add.container(1170, y, [bg, txt]).setDepth(16);
-    this.packets.push({
-      lane,
-      isMalicious,
-      disguised,
-      revealed: !disguised,
-      trueLabel,
-      speed: disguised ? 215 + Math.random() * 45 : 230 + Math.random() * 75,
-      x: 1170,
+    const container = scene.add.container(x, y, [body, label]).setDepth(16);
+    const spd = isLegit ? 115 : 105;
+    this.targets.push({
+      kind,
+      x,
       y,
+      vx: Math.cos(toCenter) * spd,
+      vy: Math.sin(toCenter) * spd,
+      hp: kind === 'blaster' ? 2 : 1,
+      revealed: !isDisguised,
       container,
-      bg,
-      txt,
+      body,
+      label,
     });
   }
 
+  private spawnIntelOrb(scene: Phaser.Scene, x: number, y: number): void {
+    const tag = this.intelTags[Math.floor(Math.random() * this.intelTags.length)];
+    const ring = scene.add.circle(0, 0, 14, 0x38e58c, 0.24).setStrokeStyle(2, 0x38e58c, 0.95);
+    const core = scene.add.circle(0, 0, 6, 0xe8a849, 1);
+    const txt = scene.add
+      .text(0, -18, tag, {
+        fontFamily: '"Cascadia Code", Consolas, monospace',
+        fontSize: '9px',
+        fontStyle: 'bold',
+        color: '#A8FFE0',
+      })
+      .setOrigin(0.5);
+    const container = scene.add.container(x, y, [ring, core, txt]).setDepth(18);
+    const ang = Math.random() * Math.PI * 2;
+    this.orbs.push({ x, y, vx: Math.cos(ang) * 90, vy: Math.sin(ang) * 90, tag, container });
+  }
+
+  private drawScannerAndAim(px: number, py: number, radius: number, tier: 1 | 2 | 3): void {
+    const g = this.scannerGraphics;
+    if (!g) return;
+    g.clear();
+    const color = tier === 3 ? 0x38e58c : 0xe8a849;
+    g.lineStyle(1.5, color, 0.34);
+    g.strokeCircle(px, py, radius);
+    g.fillStyle(color, 0.04);
+    g.fillCircle(px, py, radius);
+    // Crisp aim reticle indicator
+    const ax = px + Math.cos(this.aimAngle) * 52;
+    const ay = py + Math.sin(this.aimAngle) * 52;
+    g.lineStyle(2, color, 0.85);
+    g.lineBetween(px + Math.cos(this.aimAngle) * 24, py + Math.sin(this.aimAngle) * 24, ax, ay);
+    g.strokeCircle(ax, ay, 6);
+  }
+
   destroy(): void {
-    this.fiberGraphics?.destroy();
-    for (const pkt of this.packets) {
-      pkt.container.destroy();
-    }
-    this.packets = [];
+    this.scannerGraphics?.destroy();
+    this.algoBanner?.destroy();
+    for (const t of this.targets) t.container.destroy();
+    for (const b of this.bolts) b.sprite.destroy();
+    for (const o of this.orbs) o.container.destroy();
+    this.targets = [];
+    this.bolts = [];
+    this.orbs = [];
   }
 }
 
 // ============================================================================
-// MÁQUINA 05 — MISSÃO MUNDIAL: RANSOMWARE.IO (DEFESA SOC & ZERO TRUST)
+// MÁQUINA 05 — MISSÃO MUNDIAL (REBALANCED + UPGRADES): SOC COMMANDER ZERO TRUST
 // ============================================================================
 
-interface RansomEnemy {
-  readonly isDeepfake: boolean;
+interface SocVault {
+  readonly id: number;
+  readonly name: string;
+  readonly x: number;
+  readonly y: number;
+  integrity: number; // 0..100
+  encrypted: boolean;
+  readonly label: Phaser.GameObjects.Text;
+  readonly hpText: Phaser.GameObjects.Text;
+}
+
+interface SocThreat {
+  readonly kind: 'wannacry' | 'deepfake';
   x: number;
   y: number;
-  speed: number;
+  hp: number;
+  targetVaultId: number;
+  revealed: boolean;
   readonly container: Phaser.GameObjects.Container;
+  readonly body: Phaser.GameObjects.Rectangle;
+  readonly label: Phaser.GameObjects.Text;
+}
+
+interface SocBolt {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  readonly color: number;
+  readonly sprite: Phaser.GameObjects.Arc;
 }
 
 export class RansomwareSurvivalMode implements ArenaMode {
-  readonly title = 'RANSOMWARE.IO — Defesa SOC, Zero Trust & Escudo PIX';
-  readonly subtitle = 'MÁQUINA 05 · ERA DIGITAL & IA · SOBREVIVÊNCIA SOC';
+  readonly title = 'SOC COMMANDER — Defesa Zero Trust (WannaCry & IA)';
+  readonly subtitle = 'MÁQUINA 05 · ERA DIGITAL & IA · 3 ONDAS + UPGRADES';
   readonly objectiveText =
-    'Neutralize 12 bots WannaCry e Deepfake IA com Dash EDR (ESPAÇO)! Ao atingir 4 eliminações, desbloqueie o Escudo Orbital Zero Trust!';
-  readonly controlsText =
-    'WASD / Setas: Mover na Arena SOC · SHIFT: Matrix Dash · ESPAÇO: Pulso EDR';
+    'Dispare Pulso EDR (ESPAÇO) protegendo os 4 cofres! A cada 4 abates instale [1] Torreta [2] Zero Trust [3] Backup WORM.';
+  readonly controlsText = 'WASD Mover · ESPAÇO Tiro EDR · 1/2/3 Upgrade · SHIFT Dash';
   readonly accentColor = 0x38e58c;
-  readonly durationSec = 38;
+  readonly durationSec = 50;
   readonly supportsDash = true;
 
-  private readonly vaults = [
-    { name: 'FIN', x: 340, y: 265 },
-    { name: 'PIX', x: 940, y: 265 },
-    { name: 'LGPD', x: 340, y: 525 },
-    { name: 'CLOUD', x: 940, y: 525 },
-  ];
-  private readonly arenaBounds = new Phaser.Geom.Rectangle(120, 155, 1040, 465);
-  private readonly targetNeutralized = 12;
+  private readonly arenaBounds = new Phaser.Geom.Rectangle(128, 146, 1024, 510);
+  private vaults: SocVault[] = [];
+  private threats: SocThreat[] = [];
+  private bolts: SocBolt[] = [];
+  private fxGraphics?: Phaser.GameObjects.Graphics;
+  private upgradeBanner?: Phaser.GameObjects.Text;
 
-  private enemies: RansomEnemy[] = [];
-  private orbitShields: Phaser.GameObjects.Arc[] = [];
-  private radarSweep?: Phaser.GameObjects.Graphics;
-  private radarAngle = 0;
-  private orbitAngle = 0;
-  private orbitalUnlocked = false;
-  private spawnTimer = 0.45;
-  private pulseCooldown = 0;
-  private neutralized = 0;
-  private vaultHp = 4;
+  private kills = 0;
+  private readonly targetKills = 14;
+  private upgradeCredits = 0;
+  private turretLevel = 0;
+  private turretFireTimer = 0;
+  private microSegmented = false;
+  private fireCooldown = 0;
+  private spawnTimer = 0.7;
   private finished = false;
 
   create(ctx: ArenaContext): void {
     const { scene } = ctx;
     this.finished = false;
-    this.enemies = [];
-    this.orbitShields = [];
-    this.orbitalUnlocked = false;
-    this.radarAngle = 0;
-    this.orbitAngle = 0;
-    this.neutralized = 0;
-    this.vaultHp = 4 + ctx.modifiers.extraShieldCharges;
-    this.pulseCooldown = 0;
+    this.vaults = [];
+    this.threats = [];
+    this.bolts = [];
+    this.kills = 0;
+    this.upgradeCredits = 0;
+    this.turretLevel = 0;
+    this.turretFireTimer = 0;
+    this.microSegmented = false;
+    this.fireCooldown = 0;
+    this.spawnTimer = 0.8;
 
-    scene.add.image(0, 0, 'era01-bg-far').setOrigin(0, 0).setAlpha(0.24).setDepth(1);
+    scene.add.image(0, 0, 'arena-soc-bg').setOrigin(0, 0).setDepth(1);
+    this.fxGraphics = scene.add.graphics().setDepth(10);
 
-    const conduits = scene.add.graphics().setDepth(4);
-    conduits.lineStyle(1.5, 0x38e58c, 0.2);
-    conduits.strokeCircle(640, 395, 160);
-    conduits.strokeCircle(640, 395, 290);
-    for (const v of this.vaults) {
-      conduits.lineBetween(640, 395, v.x, v.y);
-    }
+    // Exact alignment with the 4 armored vault pads in arena-soc-bg.png!
+    const vaultSpecs = [
+      { name: 'COFRE FIN', x: 318, y: 238 },
+      { name: 'COFRE CLOUD', x: 962, y: 238 },
+      { name: 'COFRE MFA', x: 318, y: 492 },
+      { name: 'COFRE DADOS', x: 962, y: 492 },
+    ];
 
-    this.radarSweep = scene.add.graphics().setDepth(5);
+    this.vaults = vaultSpecs.map((v, id) => {
+      const label = scene.add
+        .text(v.x, v.y - 10, v.name, {
+          fontFamily: '"Cascadia Code", Consolas, monospace',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#38E58C',
+        })
+        .setOrigin(0.5)
+        .setDepth(15);
 
-    for (const v of this.vaults) {
-      scene.add
-        .rectangle(v.x, v.y, 92, 64, 0x0e1f29, 0.94)
-        .setStrokeStyle(2, 0x38e58c, 0.88)
-        .setDepth(6);
-      scene.add
-        .text(v.x, v.y, `VAULT\n${v.name}`, {
+      const hpText = scene.add
+        .text(v.x, v.y + 12, '100%', {
           fontFamily: '"Cascadia Code", Consolas, monospace',
           fontSize: '11px',
           fontStyle: 'bold',
-          color: '#38E58C',
-          align: 'center',
+          color: '#EDF2F4',
         })
         .setOrigin(0.5)
-        .setDepth(8);
-    }
+        .setDepth(15);
 
-    ctx.player.setPosition(640, 395).setScale(0.75).setDepth(24);
-    ctx.playerShadow.setPosition(640, 399).setScale(0.75).setDepth(23);
+      return { id, name: v.name, x: v.x, y: v.y, integrity: 100, encrypted: false, label, hpText };
+    });
+
+    this.upgradeBanner = scene.add
+      .text(640, 128, 'UPGRADE ZERO TRUST EM: 4 ABATES', {
+        fontFamily: '"Cascadia Code", Consolas, monospace',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#9AAAB8',
+        backgroundColor: '#0A1017',
+        padding: { x: 10, y: 3 },
+      })
+      .setOrigin(0.5)
+      .setDepth(30);
+
+    ctx.player.setPosition(640, 386).setScale(0.68).setDepth(24);
+    ctx.playerShadow.setPosition(640, 389).setScale(0.7).setDepth(23);
+
+    this.spawnThreat(scene, 'wannacry');
+    ctx.showConceptTicker('ONDA 1 · WANNACRY SMBv1 — ABATA 4 PARA LIBERAR UPGRADES ZERO TRUST!', '#38E58C');
   }
 
   update(ctx: ArenaContext, dtSec: number, timeRemainingSec: number): void {
-    if (this.finished) {
-      return;
-    }
+    if (this.finished) return;
 
-    this.radarAngle = Phaser.Math.Angle.Wrap(this.radarAngle + dtSec * 1.4);
-    if (this.radarSweep) {
-      this.radarSweep.clear();
-      this.radarSweep.fillStyle(0x38e58c, 0.075);
-      this.radarSweep.slice(640, 395, 285, this.radarAngle - 0.42, this.radarAngle, false);
-      this.radarSweep.fillPath();
-      this.radarSweep.lineStyle(2.5, 0x38e58c, 0.45);
-      this.radarSweep.lineBetween(
-        640,
-        395,
-        640 + Math.cos(this.radarAngle) * 285,
-        395 + Math.sin(this.radarAngle) * 285
-      );
-    }
+    this.fireCooldown = Math.max(0, this.fireCooldown - dtSec);
 
-    this.pulseCooldown = Math.max(0, this.pulseCooldown - dtSec);
-    let vx = (ctx.input.right ? 1 : 0) - (ctx.input.left ? 1 : 0);
-    let vy = (ctx.input.down ? 1 : 0) - (ctx.input.up ? 1 : 0);
-    if (vx !== 0 && vy !== 0) {
-      vx *= 0.7071;
-      vy *= 0.7071;
-    }
+    const ix = (ctx.input.right ? 1 : 0) - (ctx.input.left ? 1 : 0);
+    const iy = (ctx.input.down ? 1 : 0) - (ctx.input.up ? 1 : 0);
     if (ctx.input.dashPressed) {
-      ctx.triggerMatrixDash(vx, vy, { speed: 740, durationSec: 0.18, cooldownSec: 0.95 });
+      ctx.triggerMatrixDash(ix, iy, { speed: 860, durationSec: 0.18, cooldownSec: 0.78 });
     }
-    const dashVel = ctx.getDashVelocity();
-    ctx.setPlayerMotion(
-      ctx.isDashing() ? dashVel.vx : vx * 345,
-      ctx.isDashing() ? dashVel.vy : vy * 345,
-      dtSec,
-      this.arenaBounds
-    );
+    if (ctx.isDashing()) {
+      const dv = ctx.getDashVelocity();
+      ctx.setPlayerMotion(dv.vx, dv.vy, dtSec, this.arenaBounds);
+    } else {
+      const mag = Math.hypot(ix, iy) || 1;
+      ctx.setPlayerMotion((ix / mag) * 345, (iy / mag) * 345, dtSec, this.arenaBounds);
+    }
 
-    if (ctx.input.actionPressed && this.pulseCooldown <= 0) {
-      this.pulseCooldown = 0.7;
+    const px = ctx.player.x;
+    const py = ctx.player.y - 26;
+
+    // 1. Medium-range EDR Pulse Shot (auto-aims nearest threat — super responsive & fair!)
+    if ((ctx.input.actionPressed || ctx.input.actionHeld) && this.fireCooldown <= 0) {
+      this.fireCooldown = 0.24;
+      const nearest = this.findNearestThreat(px, py);
+      const angle = nearest
+        ? Math.atan2(nearest.y - py, nearest.x - px)
+        : ix !== 0 || iy !== 0
+          ? Math.atan2(iy, ix)
+          : ctx.player.flipX
+            ? Math.PI
+            : 0;
+      this.spawnBolt(ctx.scene, px, py, angle, 0x38e58c);
       ctx.sfx.playDash();
-      ctx.spawnAfterimage(0x38e58c);
+    }
 
-      if (vx !== 0 || vy !== 0) {
-        const dashX = Phaser.Math.Clamp(
-          ctx.player.x + vx * 64,
-          this.arenaBounds.left,
-          this.arenaBounds.right
-        );
-        const dashY = Phaser.Math.Clamp(
-          ctx.player.y + vy * 64,
-          this.arenaBounds.top,
-          this.arenaBounds.bottom
-        );
-        ctx.player.setPosition(dashX, dashY);
-        ctx.playerShadow.setPosition(dashX, dashY + 4);
-        ctx.spawnAfterimage(0xe8a849);
-      }
+    // 2. Spend Zero Trust Upgrade Credit with [1], [2], or [3]!
+    if (this.upgradeCredits > 0 && ctx.input.slotPressed) {
+      this.applyUpgrade(ctx, ctx.input.slotPressed);
+    }
 
-      ctx.spawnPulseRing(ctx.player.x, ctx.player.y - 14, 155, 0x38e58c);
-      const edrReach = 160 * ctx.modifiers.pulseRadiusMultiplier;
-      let killsThisPulse = 0;
-      this.enemies = this.enemies.filter((enemy) => {
-        if (Phaser.Math.Distance.Between(ctx.player.x, ctx.player.y - 12, enemy.x, enemy.y) <= edrReach) {
-          this.neutralizeEnemy(ctx, enemy);
-          killsThisPulse += 1;
-          return false;
+    // 3. Autonomous EDR Turret at central Zero Trust Hexagon!
+    if (this.turretLevel > 0) {
+      this.turretFireTimer -= dtSec;
+      if (this.turretFireTimer <= 0) {
+        const target = this.findNearestThreat(640, 360);
+        if (target) {
+          this.turretFireTimer = Math.max(0.55, 1.15 - this.turretLevel * 0.22);
+          const ang = Math.atan2(target.y - 360, target.x - 640);
+          this.spawnBolt(ctx.scene, 640, 360, ang, 0xe8a849);
+          ctx.sfx.playLock(5);
         }
-        return true;
-      });
-      if (killsThisPulse > 0) {
-        ctx.hitStop(40);
-        ctx.shakeCamera(0.005, 110);
       }
     }
 
-    if (!this.orbitalUnlocked && this.neutralized >= 4) {
-      this.orbitalUnlocked = true;
-      ctx.sfx.playPowerup();
-      ctx.flashScreen(0x38e58c, 0.18, 180);
-      ctx.spawnFloatingText(ctx.player.x, ctx.player.y - 54, 'UPGRADE: ESCUDO ORBITAL ZERO TRUST!', '#38E58C');
-      for (let i = 0; i < 2; i += 1) {
-        const orb = ctx.scene.add
-          .circle(ctx.player.x, ctx.player.y, 11, 0x38e58c, 0.92)
-          .setStrokeStyle(2.5, 0xedf2f4, 0.95)
-          .setDepth(26);
-        this.orbitShields.push(orb);
-      }
-    }
-
-    if (this.orbitalUnlocked && this.orbitShields.length > 0) {
-      this.orbitAngle = Phaser.Math.Angle.Wrap(this.orbitAngle + dtSec * 3.8);
-      this.orbitShields.forEach((orb, idx) => {
-        const a = this.orbitAngle + idx * Math.PI;
-        const ox = ctx.player.x + Math.cos(a) * 78;
-        const oy = ctx.player.y - 14 + Math.sin(a) * 78;
-        orb.setPosition(ox, oy);
-
-        this.enemies = this.enemies.filter((enemy) => {
-          if (Phaser.Math.Distance.Between(ox, oy, enemy.x, enemy.y) <= 30) {
-            this.neutralizeEnemy(ctx, enemy, 'ZERO TRUST ORBITAL!');
-            return false;
-          }
-          return true;
-        });
-      });
-    }
-
+    // 4. Fair 3-Wave Spawner
+    const wave: 1 | 2 | 3 = this.kills >= 9 ? 3 : this.kills >= 4 ? 2 : 1;
     this.spawnTimer -= dtSec;
-    if (this.spawnTimer <= 0) {
-      this.spawnTimer = this.orbitalUnlocked ? 0.85 : 1.0;
-      this.spawnEnemy(ctx.scene);
+    if (this.spawnTimer <= 0 && this.threats.length < (wave === 3 ? 5 : 4)) {
+      this.spawnTimer = wave === 1 ? 2.15 : wave === 2 ? 1.85 : 1.55;
+      const kind: SocThreat['kind'] = wave >= 2 && Math.random() < 0.42 ? 'deepfake' : 'wannacry';
+      this.spawnThreat(ctx.scene, kind);
     }
 
-    const remaining: RansomEnemy[] = [];
-    for (const enemy of this.enemies) {
-      let closest = this.vaults[0];
-      let minDist = Number.POSITIVE_INFINITY;
-      for (const v of this.vaults) {
-        const d = Phaser.Math.Distance.Between(enemy.x, enemy.y, v.x, v.y);
-        if (d < minDist) {
-          minDist = d;
-          closest = v;
-        }
-      }
-      const angle = Math.atan2(closest.y - enemy.y, closest.x - enemy.x);
-      enemy.x += Math.cos(angle) * enemy.speed * dtSec;
-      enemy.y += Math.sin(angle) * enemy.speed * dtSec;
-      enemy.container.setPosition(enemy.x, enemy.y);
-
-      if (minDist <= 42) {
-        this.vaultHp -= 1;
-        ctx.resetCombo();
-        ctx.sfx.playError();
-        ctx.flashScreen(0xe05a4f, 0.18, 160);
-        ctx.shakeCamera(0.008, 150);
-        ctx.spawnBurst(closest.x, closest.y, 0xe05a4f, 14);
-        ctx.spawnFloatingText(closest.x, closest.y - 34, `${closest.name}.WNCRY!`, '#FF9C94');
-        enemy.container.destroy();
+    // 5. Update EDR Bolts
+    const aliveBolts: SocBolt[] = [];
+    for (const b of this.bolts) {
+      b.x += b.vx * dtSec;
+      b.y += b.vy * dtSec;
+      b.sprite.setPosition(b.x, b.y);
+      if (b.x < 90 || b.x > 1190 || b.y < 120 || b.y > 670) {
+        b.sprite.destroy();
         continue;
       }
 
-      remaining.push(enemy);
+      let hit = false;
+      for (const th of this.threats) {
+        if (th.hp <= 0) continue;
+        if (Math.hypot(b.x - th.x, b.y - th.y) <= 34) {
+          hit = true;
+          th.hp -= 1;
+          if (th.hp <= 0) {
+            this.kills += 1;
+            const combo = ctx.addCombo();
+            ctx.hitStop(22);
+            ctx.sfx.playHit(combo);
+            ctx.spawnBurst(th.x, th.y, 0x38e58c, 12);
+            ctx.spawnFloatingText(th.x, th.y - 18, `EDR ISOLADO x${combo}!`, '#38E58C');
+
+            if (this.kills % 4 === 0 && this.kills < this.targetKills) {
+              this.upgradeCredits += 1;
+              ctx.sfx.playPowerup();
+              ctx.flashScreen(0xe8a849, 0.14, 160);
+              ctx.showConceptTicker('CRÉDITO ZERO TRUST! APERTE [1] TORRETA · [2] SEGMENTAR · [3] BACKUP WORM', '#E8A849');
+            }
+          } else {
+            ctx.sfx.playLock(2);
+            ctx.spawnBurst(th.x, th.y, 0xe8a849, 6);
+          }
+          break;
+        }
+      }
+      if (hit) {
+        b.sprite.destroy();
+      } else {
+        aliveBolts.push(b);
+      }
     }
-    this.enemies = remaining;
+    this.bolts = aliveBolts;
+
+    // 6. Update Threats & Fair Vault Encryption
+    const aliveThreats: SocThreat[] = [];
+    for (const th of this.threats) {
+      if (th.hp <= 0) {
+        th.container.destroy();
+        continue;
+      }
+
+      let vault = this.vaults[th.targetVaultId];
+      if (!vault || vault.encrypted) {
+        const nextVault = this.vaults.find((v) => !v.encrypted);
+        if (nextVault) {
+          th.targetVaultId = nextVault.id;
+          vault = nextVault;
+        }
+      }
+
+      if (vault && !vault.encrypted) {
+        const dx = vault.x - th.x;
+        const dy = vault.y - th.y;
+        const d = Math.hypot(dx, dy);
+        if (th.kind === 'deepfake' && !th.revealed && (Math.hypot(px - th.x, py - th.y) < 190 || d < 140)) {
+          th.revealed = true;
+          th.body.setFillStyle(0x3a1426, 0.96).setStrokeStyle(2.5, 0xe05a4f, 1);
+          th.label.setText('DEEPFAKE IA').setColor('#FF9C94');
+        }
+
+        const speed = (th.kind === 'deepfake' ? 88 : 78) * (this.microSegmented && d < 120 ? 0.58 : 1);
+        if (d > 48) {
+          th.x += (dx / d) * speed * dtSec;
+          th.y += (dy / d) * speed * dtSec;
+        } else {
+          // Fair 4.2s encryption rate (halved with Zero Trust Micro-Segmentation!)
+          const drainRate = this.microSegmented ? 12 : 22;
+          vault.integrity = Math.max(0, vault.integrity - drainRate * dtSec);
+          if (vault.integrity <= 0 && !vault.encrypted) {
+            vault.encrypted = true;
+            ctx.sfx.playError();
+            ctx.flashScreen(0xe05a4f, 0.2, 180);
+            ctx.shakeCamera(0.008, 160);
+            ctx.spawnFloatingText(vault.x, vault.y - 36, '.WNCRY CRIPTOGRAFADO!', '#FF9C94');
+            ctx.showConceptTicker(`${vault.name} CRIPTOGRAFADO! USE [3] BACKUP WORM PARA RESTAURAR`, '#FF9C94');
+          }
+        }
+      }
+
+      th.container.setPosition(th.x, th.y);
+      aliveThreats.push(th);
+    }
+    this.threats = aliveThreats;
+
+    // Update vault labels & banner
+    let intactVaults = 0;
+    for (const v of this.vaults) {
+      if (!v.encrypted) intactVaults += 1;
+      v.label.setColor(v.encrypted ? '#FF9C94' : v.integrity < 60 ? '#E8A849' : '#38E58C');
+      v.hpText
+        .setText(v.encrypted ? '.WNCRY' : `${Math.ceil(v.integrity)}%`)
+        .setColor(v.encrypted ? '#FF9C94' : '#EDF2F4');
+    }
+
+    if (this.upgradeBanner) {
+      if (this.upgradeCredits > 0) {
+        this.upgradeBanner
+          .setText(`UPGRADE PRONTO (${this.upgradeCredits}x): [1] TORRETA EDR · [2] MICRO-SEGMENTAR · [3] BACKUP WORM`)
+          .setColor('#E8A849');
+      } else {
+        const rem = 4 - (this.kills % 4);
+        this.upgradeBanner
+          .setText(`ONDA ${wave}/3 · PRÓXIMO UPGRADE ZERO TRUST EM ${rem} ABATE(S)`)
+          .setColor('#38E58C');
+      }
+    }
+
+    this.drawSocFx();
 
     ctx.updateHud({
-      progressPercent: Math.round((this.neutralized / this.targetNeutralized) * 100),
-      progressLabel: `AMEAÇAS ISOLADAS (EDR): ${this.neutralized} / ${this.targetNeutralized}`,
+      progressPercent: Math.round((this.kills / this.targetKills) * 100),
+      progressLabel: `AMEAÇAS ISOLADAS: ${this.kills} / ${this.targetKills}`,
       timeRemainingSec,
-      statusText: this.orbitalUnlocked
-        ? `ORBITAL ZERO TRUST ON · COFRES: ${this.vaultHp}/4`
-        : `COFRES PROTEGIDOS: ${this.vaultHp}/4`,
-      statusColorHex: this.vaultHp > 1 ? '#38E58C' : '#FF9C94',
+      statusText: `COFRES: ${intactVaults}/4 · TORRETA NV${this.turretLevel}${this.microSegmented ? ' · ZERO TRUST' : ''}`,
+      statusColorHex: intactVaults >= 2 ? '#38E58C' : '#FF9C94',
     });
 
-    if (this.neutralized >= this.targetNeutralized) {
+    if (this.kills >= this.targetKills) {
       this.finished = true;
       ctx.finish({
         passed: true,
-        scoreBonus: this.vaultHp * 8,
-        summaryMetric: '12 bots WannaCry SMBv1 e Deepfake isolados via EDR + Escudo Orbital Zero Trust',
+        scoreBonus: intactVaults * 12 + this.turretLevel * 6,
+        summaryMetric: `${this.kills} ameaças WannaCry/IA isoladas com ${intactVaults}/4 cofres protegidos (Zero Trust ativo)!`,
+        diagnosticTag: 'CLEAN_CONTAINMENT',
       });
-    } else if (this.vaultHp <= 0 || timeRemainingSec <= 0) {
+    } else if (intactVaults <= 0 || timeRemainingSec <= 0) {
       this.finished = true;
       ctx.finish({
         passed: false,
         scoreBonus: 0,
         summaryMetric:
-          this.vaultHp <= 0
-            ? 'Ransomware criptografou os cofres corporativos (.WNCRY)'
-            : `Apenas ${this.neutralized}/${this.targetNeutralized} ameaças isoladas no tempo`,
+          intactVaults <= 0
+            ? 'Todos os 4 cofres foram criptografados (.WNCRY) por propagação lateral'
+            : `Apenas ${this.kills}/${this.targetKills} ameaças isoladas no tempo`,
+        diagnosticTag: intactVaults <= 0 ? 'LATERAL_ENCRYPTION' : 'SCALE_TIMEOUT',
       });
     }
   }
 
-  private neutralizeEnemy(ctx: ArenaContext, enemy: RansomEnemy, customText?: string): void {
-    this.neutralized += 1;
-    const combo = ctx.addCombo();
-    ctx.sfx.playHit(combo);
-    ctx.spawnBurst(enemy.x, enemy.y, 0x38e58c, 12);
-    ctx.spawnFloatingText(
-      enemy.x,
-      enemy.y - 16,
-      customText ?? (enemy.isDeepfake ? `DEEPFAKE BLOQUEADO x${combo}!` : `EDR ISOLADO x${combo}!`),
-      '#38E58C'
-    );
-    enemy.container.destroy();
+  private applyUpgrade(ctx: ArenaContext, slot: 1 | 2 | 3): void {
+    this.upgradeCredits -= 1;
+    ctx.sfx.playPowerup();
+    ctx.flashScreen(0x38e58c, 0.16, 160);
+    if (slot === 1) {
+      this.turretLevel += 1;
+      ctx.spawnPulseRing(640, 360, 120, 0xe8a849);
+      ctx.spawnFloatingText(640, 324, `TORRETA EDR NV ${this.turretLevel}!`, '#E8A849');
+      ctx.showConceptTicker('TORRETA EDR AUTÔNOMA ATIVA NO NÚCLEO ZERO TRUST!', '#E8A849');
+    } else if (slot === 2) {
+      this.microSegmented = true;
+      for (const v of this.vaults) {
+        if (!v.encrypted) ctx.spawnPulseRing(v.x, v.y, 95, 0x38e58c);
+      }
+      ctx.spawnFloatingText(640, 324, 'MICRO-SEGMENTAÇÃO ZERO TRUST!', '#38E58C');
+      ctx.showConceptTicker('MICRO-SEGMENTAÇÃO ATIVA · PROPAGAÇÃO LATERAL CONTIDA!', '#38E58C');
+    } else {
+      // Restore ALL encrypted/damaged vaults via Immutable WORM Snapshot!
+      for (const v of this.vaults) {
+        v.encrypted = false;
+        v.integrity = 100;
+        ctx.spawnPulseRing(v.x, v.y, 95, 0x4fc3f7);
+      }
+      ctx.spawnFloatingText(640, 324, 'BACKUP WORM RESTAURADO!', '#4FC3F7');
+      ctx.showConceptTicker('SNAPSHOT IMUTÁVEL (WORM) RESTAUROU OS COFRES SEM PAGAR RESGATE!', '#4FC3F7');
+    }
   }
 
-  private spawnEnemy(scene: Phaser.Scene): void {
-    const isDeepfake = Math.random() < 0.35;
-    const edge = Math.floor(Math.random() * 4);
-    let x = 80;
-    let y = 395;
-    if (edge === 0) {
-      x = 80;
-      y = 170 + Math.random() * 420;
-    } else if (edge === 1) {
-      x = 1200;
-      y = 170 + Math.random() * 420;
-    } else if (edge === 2) {
-      x = 160 + Math.random() * 960;
-      y = 140;
-    } else {
-      x = 160 + Math.random() * 960;
-      y = 650;
-    }
+  private spawnBolt(scene: Phaser.Scene, x: number, y: number, angle: number, color: number): void {
+    const sprite = scene.add.circle(x, y, 6, color, 1).setStrokeStyle(2, 0xffffff, 0.9).setDepth(21);
+    this.bolts.push({ x, y, vx: Math.cos(angle) * 680, vy: Math.sin(angle) * 680, color, sprite });
+  }
 
-    const color = isDeepfake ? 0xe8a849 : 0xe05a4f;
-    const box = scene.add.rectangle(0, 0, 28, 28, color, 0.92).setStrokeStyle(2, 0xffffff, 0.75);
+  private spawnThreat(scene: Phaser.Scene, kind: SocThreat['kind']): void {
+    const intact = this.vaults.filter((v) => !v.encrypted);
+    if (intact.length === 0) return;
+    const target = intact[Math.floor(Math.random() * intact.length)];
+    const fromLeft = target.x < 640;
+    const x = fromLeft ? 105 : 1175;
+    const y = target.y + (Math.random() * 140 - 70);
+
+    const isDeepfake = kind === 'deepfake';
+    const body = scene.add
+      .rectangle(0, 0, 96, 30, isDeepfake ? 0x1e2532 : 0x381318, 0.95)
+      .setStrokeStyle(2, isDeepfake ? 0xe8a849 : 0xe05a4f, 0.96);
     const label = scene.add
-      .text(0, -22, isDeepfake ? 'DEEPFAKE' : 'WNCRY', {
+      .text(0, 0, isDeepfake ? 'EMAIL CEO ?' : 'WANNACRY', {
         fontFamily: '"Cascadia Code", Consolas, monospace',
-        fontSize: '10px',
+        fontSize: '10.5px',
         fontStyle: 'bold',
         color: isDeepfake ? '#E8A849' : '#FF9C94',
       })
       .setOrigin(0.5);
-
-    const container = scene.add.container(x, y, [box, label]).setDepth(18);
-    this.enemies.push({
-      isDeepfake,
+    const container = scene.add.container(x, y, [body, label]).setDepth(17);
+    this.threats.push({
+      kind,
       x,
       y,
-      speed: isDeepfake ? 115 : 98 + Math.random() * 26,
+      hp: kind === 'wannacry' ? 2 : 1,
+      targetVaultId: target.id,
+      revealed: !isDeepfake,
       container,
+      body,
+      label,
     });
   }
 
+  private findNearestThreat(x: number, y: number): SocThreat | null {
+    let best: SocThreat | null = null;
+    let bestD = Infinity;
+    for (const th of this.threats) {
+      if (th.hp <= 0) continue;
+      const d = Math.hypot(th.x - x, th.y - y);
+      if (d < bestD) {
+        bestD = d;
+        best = th;
+      }
+    }
+    return best;
+  }
+
+  private drawSocFx(): void {
+    const g = this.fxGraphics;
+    if (!g) return;
+    g.clear();
+
+    // Central Zero Trust Turret visual
+    if (this.turretLevel > 0) {
+      g.lineStyle(3, 0xe8a849, 0.92);
+      g.strokeCircle(640, 360, 28 + this.turretLevel * 4);
+      g.fillStyle(0xe8a849, 0.2);
+      g.fillCircle(640, 360, 22);
+    }
+
+    // Vault integrity rings & Zero Trust Micro-Segmentation shields
+    for (const v of this.vaults) {
+      const color = v.encrypted ? 0xe05a4f : v.integrity < 60 ? 0xe8a849 : 0x38e58c;
+      g.lineStyle(3, color, 0.9);
+      g.strokeRoundedRect(v.x - 56, v.y - 48, 112, 96, 8);
+      if (this.microSegmented && !v.encrypted) {
+        g.lineStyle(2, 0x38e58c, 0.52);
+        g.strokeCircle(v.x, v.y, 76);
+      }
+    }
+  }
+
   destroy(): void {
-    this.radarSweep?.destroy();
-    for (const orb of this.orbitShields) {
-      orb.destroy();
+    this.fxGraphics?.destroy();
+    this.upgradeBanner?.destroy();
+    for (const v of this.vaults) {
+      v.label.destroy();
+      v.hpText.destroy();
     }
-    this.orbitShields = [];
-    for (const enemy of this.enemies) {
-      enemy.container.destroy();
-    }
-    this.enemies = [];
+    for (const th of this.threats) th.container.destroy();
+    for (const b of this.bolts) b.sprite.destroy();
+    this.vaults = [];
+    this.threats = [];
+    this.bolts = [];
   }
 }

@@ -51,6 +51,10 @@ export class CyberArenaScene extends Phaser.Scene {
   private keyE?: Phaser.Input.Keyboard.Key;
   private keyR?: Phaser.Input.Keyboard.Key;
   private keyShift?: Phaser.Input.Keyboard.Key;
+  private keyOne?: Phaser.Input.Keyboard.Key;
+  private keyTwo?: Phaser.Input.Keyboard.Key;
+  private keyThree?: Phaser.Input.Keyboard.Key;
+  private pointerActive = false;
 
   private progressFill?: Phaser.GameObjects.Rectangle;
   private progressTip?: Phaser.GameObjects.Rectangle;
@@ -59,6 +63,9 @@ export class CyberArenaScene extends Phaser.Scene {
   private statusLabel?: Phaser.GameObjects.Text;
   private comboLabel?: Phaser.GameObjects.Text;
   private dashBadge?: Phaser.GameObjects.Text;
+  private tickerBg?: Phaser.GameObjects.Rectangle;
+  private tickerLabel?: Phaser.GameObjects.Text;
+  private tickerTimerSec = 0;
   private ambientMotes: {
     readonly sprite: Phaser.GameObjects.Rectangle;
     readonly speedY: number;
@@ -117,6 +124,10 @@ export class CyberArenaScene extends Phaser.Scene {
     this.timerLabel = undefined;
     this.statusLabel = undefined;
     this.comboLabel = undefined;
+    this.tickerBg = undefined;
+    this.tickerLabel = undefined;
+    this.tickerTimerSec = 0;
+    this.pointerActive = false;
     this.startedAt = Date.now();
     this.animState = 'idle';
   }
@@ -158,7 +169,17 @@ export class CyberArenaScene extends Phaser.Scene {
       this.keyE = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.E, false);
       this.keyR = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.R, false);
       this.keyShift = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SHIFT, false);
+      this.keyOne = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ONE, false);
+      this.keyTwo = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.TWO, false);
+      this.keyThree = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.THREE, false);
     }
+
+    this.input.on('pointermove', () => {
+      this.pointerActive = true;
+    });
+    this.input.on('pointerdown', () => {
+      this.pointerActive = true;
+    });
 
     // Build crisp 60fps in-canvas HUD (zero Angular CD per frame!)
     this.buildArenaHud();
@@ -259,6 +280,7 @@ export class CyberArenaScene extends Phaser.Scene {
     this.timeRemainingSec = Math.max(0, this.timeRemainingSec - dtSec);
     this.updateArenaDash(dtSec);
     this.updateAmbientMotes(dtSec);
+    this.updateConceptTicker(dtSec);
 
     const ctx = this.buildContext(this.readInput());
     this.mode.update(ctx, dtSec, this.timeRemainingSec);
@@ -529,6 +551,35 @@ export class CyberArenaScene extends Phaser.Scene {
         .setOrigin(0, 0.5)
         .setDepth(43);
     }
+
+    // Diegetic 1-line SOC Concept Ticker above bottom controls strip (zero overlap with top banners)
+    this.tickerBg = this.add
+      .rectangle(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 50, 620, 24, 0x070d13, 0.9)
+      .setStrokeStyle(1, 0x38e58c, 0.65)
+      .setAlpha(0)
+      .setDepth(44);
+    this.tickerLabel = this.add
+      .text(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT - 50, '', {
+        fontFamily: '"Cascadia Code", Consolas, monospace',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#38E58C',
+      })
+      .setOrigin(0.5)
+      .setAlpha(0)
+      .setDepth(45);
+  }
+
+  private updateConceptTicker(dtSec: number): void {
+    if (this.tickerTimerSec <= 0) {
+      return;
+    }
+    this.tickerTimerSec = Math.max(0, this.tickerTimerSec - dtSec);
+    if (this.tickerTimerSec <= 0.35) {
+      const fade = Phaser.Math.Clamp(this.tickerTimerSec / 0.35, 0, 1);
+      this.tickerBg?.setAlpha(fade * 0.88);
+      this.tickerLabel?.setAlpha(fade);
+    }
   }
 
   private buildSkillsStripLabel(): string {
@@ -591,16 +642,27 @@ export class CyberArenaScene extends Phaser.Scene {
     const spaceJust = Boolean(this.keySpace && Phaser.Input.Keyboard.JustDown(this.keySpace));
     const eJust = Boolean(this.keyE && Phaser.Input.Keyboard.JustDown(this.keyE));
     const dashJust = Boolean(this.keyShift && Phaser.Input.Keyboard.JustDown(this.keyShift));
-    const actionHeld = Boolean(this.keySpace?.isDown || this.keyE?.isDown);
+    const actionHeld = Boolean(this.keySpace?.isDown);
+    const oneJust = Boolean(this.keyOne && Phaser.Input.Keyboard.JustDown(this.keyOne));
+    const twoJust = Boolean(this.keyTwo && Phaser.Input.Keyboard.JustDown(this.keyTwo));
+    const threeJust = Boolean(this.keyThree && Phaser.Input.Keyboard.JustDown(this.keyThree));
+    const slotPressed: 1 | 2 | 3 | null = oneJust ? 1 : twoJust ? 2 : threeJust ? 3 : null;
+    const pointer = this.input.activePointer;
 
     return {
       left,
       right,
       up,
       down,
-      actionPressed: spaceJust || eJust,
+      actionPressed: spaceJust,
       actionHeld,
+      secondaryPressed: eJust,
       dashPressed: dashJust,
+      slotPressed,
+      pointerX: pointer ? pointer.worldX : LOGICAL_WIDTH / 2,
+      pointerY: pointer ? pointer.worldY : LOGICAL_HEIGHT / 2,
+      pointerDown: Boolean(pointer?.isDown),
+      pointerActive: this.pointerActive,
     };
   }
 
@@ -756,6 +818,16 @@ export class CyberArenaScene extends Phaser.Scene {
           onComplete: () => label.destroy(),
         });
       },
+      showConceptTicker: (text, colorHex = '#38E58C') => {
+        if (!this.tickerBg || !this.tickerLabel) {
+          return;
+        }
+        const strokeColor = Phaser.Display.Color.HexStringToColor(colorHex).color;
+        this.tickerLabel.setText(`▸ ${text}`).setColor(colorHex).setAlpha(1);
+        const width = Phaser.Math.Clamp(this.tickerLabel.width + 28, 280, 920);
+        this.tickerBg.setSize(width, 24).setStrokeStyle(1, strokeColor, 0.72).setAlpha(0.9);
+        this.tickerTimerSec = 2.6;
+      },
       spawnPulseRing: (x, y, radius, color) => {
         const scaledRadius = radius * this.modifiers.pulseRadiusMultiplier;
         const ring = this.add
@@ -861,6 +933,7 @@ export class CyberArenaScene extends Phaser.Scene {
           scoreBonus: payload.scoreBonus + Math.min(40, this.comboCount * 5),
           responseTimeMs,
           summaryMetric: payload.summaryMetric,
+          diagnosticTag: payload.diagnosticTag,
         });
       },
     };
@@ -892,6 +965,9 @@ export class CyberArenaScene extends Phaser.Scene {
     this.timerLabel = undefined;
     this.statusLabel = undefined;
     this.comboLabel = undefined;
+    this.tickerBg = undefined;
+    this.tickerLabel = undefined;
+    this.tickerTimerSec = 0;
     this.mode?.destroy();
   }
 }
