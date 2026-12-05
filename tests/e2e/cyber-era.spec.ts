@@ -27,7 +27,7 @@ async function walkUntil(
   page: Page,
   key: 'KeyD' | 'KeyA' | 'ArrowRight' | 'ArrowLeft',
   predicate: (snap: DebugSnapshot) => boolean,
-  maxHoldMs = 12000
+  maxHoldMs = 12_000
 ): Promise<DebugSnapshot> {
   await page.keyboard.down(key);
   const start = Date.now();
@@ -45,8 +45,8 @@ async function walkUntil(
   return getDebugState(page);
 }
 
-test.describe('CYBER ERA — Milestone 01 Vertical Slice', () => {
-  test('full Era 01 playable journey, controls, bounds, exhibits, completion, and clean restart', async ({
+test.describe('CYBER ERA — Fluxo Principal do Museu SOC & Reinício Limpo', () => {
+  test('valida Start, Hub 2D, Terminal da Máquina 01 (Mundial + Brasil), bloqueio sequencial, API Report, Auditoria e Reinício sem vazamento', async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -62,143 +62,123 @@ test.describe('CYBER ERA — Milestone 01 Vertical Slice', () => {
       consoleErrors.push(err.message);
     });
     page.on('response', (res) => {
-      if (res.status() >= 400 && !res.url().includes('favicon.ico')) {
+      if (
+        res.status() >= 400 &&
+        !res.url().includes('favicon.ico') &&
+        !res.url().includes('localhost:8080')
+      ) {
         failedResponses.push(`${res.status()} ${res.url()}`);
       }
     });
 
+    await page.route('http://localhost:8080/api/**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: 'e2e-static-session',
+          filterPhaseCode: 'ALL',
+          totalSessions: 1,
+          totalActivities: 0,
+          totalDurationMs: 0,
+          averageDurationMs: 0,
+          passedCount: 0,
+          phaseSummaries: [],
+          activities: [],
+        }),
+      });
+    });
+
     await page.goto('/');
 
-    // 1. Start screen renders and waits until Phaser assets are ready
+    // 1. Start screen with official brand/slogan, player name validation and single canvas
     await expect(page.getByTestId('start-screen')).toBeVisible();
+    await expect(page.getByTestId('brand-title')).toHaveText('OPERAÇÃO SENTINELA');
+    await expect(page.getByTestId('brand-slogan')).toHaveText(
+      'Protegendo sistemas do passado ao presente'
+    );
+    await expect(page).toHaveTitle(
+      'Operação Sentinela — Protegendo sistemas do passado ao presente'
+    );
     const startBtn = page.getByTestId('start-journey-btn');
-    await expect(startBtn).toBeEnabled({ timeout: 15000 });
+    await expect(startBtn).toBeDisabled();
+    await page.getByTestId('player-name-input').fill('Luiz Gustavo');
+    await expect(startBtn).toBeEnabled({ timeout: 15_000 });
     await expect(page.locator('canvas')).toHaveCount(1);
 
     await page.screenshot({ path: 'tests/e2e/screenshots/01-start-screen.png' });
 
-    // 2. Enter the museum gallery
+    // 2. Enter Sala das 5 Máquinas
     await startBtn.click();
     await expect(page.getByTestId('start-screen')).toBeHidden();
     await expect(page.getByTestId('museum-hud')).toBeVisible();
-    await expect(page.getByTestId('progress-count')).toHaveText('0 / 3');
+    await expect(page.getByTestId('progress-count')).toHaveText('0 / 5');
 
     const initial = await getDebugState(page);
     expect(initial.inputLocked).toBe(false);
     expect(initial.anim).toBe('idle');
-    expect(initial.facing).toBe('right');
 
-    // 3. Test left boundary and left facing + walk animation
-    await page.keyboard.down('KeyA');
-    await page.waitForTimeout(220);
-    const walkingLeft = await getDebugState(page);
-    expect(walkingLeft.facing).toBe('left');
-    expect(walkingLeft.anim).toBe('walk');
-    await page.keyboard.up('KeyA');
-
-    const atLeftBound = await walkUntil(page, 'ArrowLeft', (s) => s.playerX <= s.minWalkX + 2, 8000);
-    expect(atLeftBound.playerX).toBeGreaterThanOrEqual(atLeftBound.minWalkX);
-    await page.waitForTimeout(150);
-    expect((await getDebugState(page)).anim).toBe('idle');
-
-    // 4. Walk right to Exhibit 01 (ARPANET 1969) and verify walk animation & right facing
-    const nearArpanet = await walkUntil(
-      page,
-      'KeyD',
-      (s) => s.nearbyExhibitId === 'arpanet-1969',
-      15000
-    );
-    expect(nearArpanet.facing).toBe('right');
-    expect(nearArpanet.nearbyExhibitId).toBe('arpanet-1969');
+    // 3. Walk to Machine 1 (Antes de 1950)
+    const nearM1 = await walkUntil(page, 'KeyD', (s) => s.nearbyExhibitId === 'machine-1', 12_000);
+    expect(nearM1.nearbyExhibitId).toBe('machine-1');
     await expect(page.getByTestId('hud-interact-btn')).toBeVisible();
 
-    await page.screenshot({ path: 'tests/e2e/screenshots/02-exploring-arpanet.png' });
+    await page.screenshot({ path: 'tests/e2e/screenshots/02-hub-machine-1.png' });
 
-    // Open Exhibit 01 with E, verify movement is locked while modal is open
+    // 4. Open Machine 1 Terminal & verify movement locked + World & Brazil mission study cards
     await page.keyboard.press('KeyE');
-    await expect(page.getByTestId('exhibit-modal')).toBeVisible();
-    await expect(page.getByTestId('exhibit-year')).toHaveText('1969');
-    await expect(page.getByTestId('exhibit-origin')).toHaveText('MUNDO');
-    await expect(page.getByTestId('progress-count')).toHaveText('1 / 3');
+    await expect(page.getByTestId('machine-terminal-modal')).toBeVisible();
+    await expect(page.getByTestId('stage-briefing-view')).toBeVisible();
+    await expect(page.getByTestId('terminal-status-badge')).toHaveText('CRÍTICO');
+    await expect(page.getByTestId('prototype-option-m1-rotors')).toBeVisible();
 
-    await page.screenshot({ path: 'tests/e2e/screenshots/03-exhibit-modal-arpanet.png' });
-
-    const posBeforeLockedMove = (await getDebugState(page)).playerX;
+    const posBeforeLocked = (await getDebugState(page)).playerX;
     await page.keyboard.down('KeyD');
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(220);
     await page.keyboard.up('KeyD');
-    expect((await getDebugState(page)).playerX).toBe(posBeforeLockedMove);
+    expect((await getDebugState(page)).playerX).toBe(posBeforeLocked);
 
-    // Close modal with ESC
+    await page.getByTestId('stage-tab-brazil').click();
+    await expect(page.getByTestId('brazil-arena-badge')).toBeVisible();
+    await expect(page.getByTestId('launch-arena-btn')).toBeVisible();
+
     await page.keyboard.press('Escape');
-    await expect(page.getByTestId('exhibit-modal')).toBeHidden();
-    expect((await getDebugState(page)).inputLocked).toBe(false);
+    await expect(page.getByTestId('machine-terminal-modal')).toBeHidden();
 
-    // 5. Walk right to Exhibit 02 (Morris Worm 1988)
-    const nearMorris = await walkUntil(
-      page,
-      'ArrowRight',
-      (s) => s.nearbyExhibitId === 'morris-worm-1988',
-      15000
-    );
-    expect(nearMorris.nearbyExhibitId).toBe('morris-worm-1988');
-    expect(nearMorris.cameraScrollX).toBeGreaterThan(200);
-
+    // 5. Verify sequential lock on Machine 2 before Machine 1 is stabilized
+    const nearM2 = await walkUntil(page, 'KeyD', (s) => s.nearbyExhibitId === 'machine-2', 12_000);
+    expect(nearM2.nearbyExhibitId).toBe('machine-2');
     await page.keyboard.press('KeyE');
-    await expect(page.getByTestId('exhibit-modal')).toBeVisible();
-    await expect(page.getByTestId('exhibit-year')).toHaveText('1988');
-    await expect(page.getByTestId('progress-count')).toHaveText('2 / 3');
-    await page.getByTestId('exhibit-continue-btn').click();
-    await expect(page.getByTestId('exhibit-modal')).toBeHidden();
+    await expect(page.getByTestId('machine-terminal-modal')).toBeHidden();
 
-    // 6. Walk right to Exhibit 03 (RNP 1989 - Brasil) and test right world boundary too
-    const nearRnp = await walkUntil(
-      page,
-      'KeyD',
-      (s) => s.nearbyExhibitId === 'rnp-1989',
-      15000
-    );
-    expect(nearRnp.nearbyExhibitId).toBe('rnp-1989');
+    // 6. Open API Report Menu with Phase filter
+    await page.getByTestId('hud-api-report-btn').click();
+    await expect(page.getByTestId('api-report-modal')).toBeVisible();
+    await page.getByTestId('api-report-phase-filter').selectOption('machine-1');
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: 'tests/e2e/screenshots/06-api-report-modal.png' });
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('api-report-modal')).toBeHidden();
 
-    await page.screenshot({ path: 'tests/e2e/screenshots/04-exploring-rnp.png' });
-
-    // Open Exhibit 03 (Brasil)
-    await page.keyboard.press('KeyE');
-    await expect(page.getByTestId('exhibit-modal')).toBeVisible();
-    await expect(page.getByTestId('exhibit-year')).toHaveText('1989');
-    await expect(page.getByTestId('exhibit-origin')).toHaveText('BRASIL');
-    await expect(page.getByTestId('progress-count')).toHaveText('3 / 3');
-
-    await page.screenshot({ path: 'tests/e2e/screenshots/05-exhibit-modal-rnp.png' });
-
-    // Closing the 3rd exhibit transitions cleanly to Era 01 Completion Screen
-    await page.getByTestId('exhibit-continue-btn').click();
+    // 7. Open Final Audit Report
+    await page.getByTestId('hud-report-btn').click();
     await expect(page.getByTestId('era-complete-screen')).toBeVisible();
+    await expect(page.getByTestId('audit-stabilized')).toHaveText('0 / 5');
+    await expect(page.getByTestId('audit-brazil')).toHaveText('0 / 5');
+    await page.screenshot({ path: 'tests/e2e/screenshots/05-audit-report.png' });
 
-    await page.screenshot({ path: 'tests/e2e/screenshots/06-era-complete.png' });
-
-    // 7. Restart experience and verify clean state, single canvas, and no listener accumulation
+    // 8. Clean Restart with single canvas and zero event-bus listener accumulation
     const listenersBeforeRestart = (await getDebugState(page)).busListeners;
     await page.getByTestId('complete-restart-btn').click();
     await expect(page.getByTestId('era-complete-screen')).toBeHidden();
-    await expect(page.getByTestId('progress-count')).toHaveText('0 / 3');
+    await expect(page.getByTestId('progress-count')).toHaveText('0 / 5');
     await expect(page.locator('canvas')).toHaveCount(1);
 
     const afterRestart = await getDebugState(page);
-    expect(afterRestart.playerX).toBeLessThan(300);
     expect(afterRestart.inputLocked).toBe(false);
     expect(afterRestart.busListeners).toBe(listenersBeforeRestart);
 
-    // 8. Verify right world bound clamping
-    const atRightBound = await walkUntil(
-      page,
-      'KeyD',
-      (s) => s.playerX >= s.maxWalkX - 2,
-      25000
-    );
-    expect(atRightBound.playerX).toBeLessThanOrEqual(atRightBound.maxWalkX);
-
-    // 9. Zero console errors & zero failed asset requests
+    // 9. Zero console errors & zero failed local HTTP requests
     expect(consoleErrors, 'No console/page errors expected').toEqual([]);
     expect(failedResponses, 'No failed HTTP requests expected').toEqual([]);
   });

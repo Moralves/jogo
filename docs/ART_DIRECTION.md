@@ -57,14 +57,15 @@ Para garantir profundidade cinematográfica com baixa complexidade técnica:
 
 ---
 
-## 5. Design do Personagem Principal ("O Visitante")
+## 5. Design dos Personagens Principais ("Roberto" e "Carla")
 
-- **Conceito:** Adulto jovem contemporâneo, visitante neutro e atemporal capaz de atravessar todas as cinco eras sem conflito visual.
-- **Visual:** Jaqueta técnica casual escura (azul-petróleo / carvão com zíper discreto e gola estruturada), camiseta clara por baixo, calça escura de corte reto, tênis discretos e silhueta limpa de fácil leitura contra fundos escuros.
+- **Conceito:** Adultos jovens contemporâneos (**Roberto** — Masculino e **Carla** — Feminino, selecionáveis na tela inicial com retratos em Pixel Art HD), visitantes neutros e atemporais capazes de atravessar todas as cinco eras sem conflito visual.
+- **Visual (Roberto — `visitor-sheet.png` / `portrait-male.png`):** Cabelo escuro curto texturizado, jaqueta técnica casual escura (azul-petróleo / carvão com gola estruturada e crachá verde fósforo), camiseta clara por baixo, calça escura de corte reto e tênis discretos.
+- **Visual (Carla — `visitor-female-sheet.png` / `portrait-female.png`):** Cabelo castanho-escuro em camadas na altura dos ombros com balanço sutil ao caminhar, jaqueta técnica ajustada cinza-ardósia com acabamento âmbar discreto e crachá verde fósforo, blusa clara gola alta, calça escura ajustada e tênis urbanos.
 - **Animações (`64 × 96 px` por frame, fundo transparente, pés alinhados em `y = 92`):**
   - `idle`: 4 frames a `5 FPS` (respiração sutil do tronco/ombros e leve piscada).
   - `walk`: 6 frames a `9 FPS` (ciclo completo de passos esquerdo/direito, balanço natural dos braços e leve elevação vertical de 1–2 px no ápice da passada, sem tremulação).
-- **Orientação:** Renderizado voltado para a direita e espelhado horizontalmente (`flipX`) ao caminhar para a esquerda.
+- **Orientação:** Renderizados voltados para a direita e espelhados horizontalmente (`flipX`) ao caminhar para a esquerda.
 
 ---
 
@@ -86,3 +87,11 @@ Para garantir profundidade cinematográfica com baixa complexidade técnica:
 
 ### Prompt Base — Personagem Visitante (Conceito/Referência)
 > `HD pixel art 2D side-view character sprite of a contemporary young adult museum visitor walking in profile, dark charcoal minimalist technical jacket over muted off-white shirt, dark slim trousers, dark sneakers, clean recognizable silhouette, grounded proportions, atmospheric subtle rim light, inspired by Katana ZERO and The Last Night pixel art, no weapons, no sci-fi armor, transparent background.`
+
+---
+
+## 8. Efeitos das Habilidades
+
+- **Overclock Neural:** indicar velocidade com pós-imagens do personagem e traços curtos alinhados ao deslocamento, visíveis apenas enquanto ele se move. O indicador textual permanece no HUD. Evitar contornos ovais estáticos ao redor do corpo.
+- **Sincronia NTP:** manter o anel azul junto aos pés e o indicador `+8s` no HUD para distinguir tempo adicional de aceleração.
+- **Referências de linguagem visual:** [rastro de dash orientado em Celeste](https://www.celestegame.com/changelog.html) e [movimento rápido em Katana ZERO](https://store.steampowered.com/app/460950/Katana_ZERO/). Efeitos desenhados programaticamente para o projeto, sem copiar imagens ou personagens.

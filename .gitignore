@@ -9,3 +9,6 @@ raw-assets/
 *.log
 .DS_Store
 Thumbs.db
+backend/target/
+backend/data/
+docs/*.pdf

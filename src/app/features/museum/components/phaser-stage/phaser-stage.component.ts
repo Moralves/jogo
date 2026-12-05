@@ -59,6 +59,9 @@ export class PhaserStageComponent implements AfterViewInit, OnDestroy {
       }),
       gameEventBus.on('game:exhibit-interact', ({ exhibitId }) => {
         this.ngZone.run(() => this.state.openExhibitById(exhibitId));
+      }),
+      gameEventBus.on('game:arena-finished', (payload) => {
+        this.ngZone.run(() => this.state.handleArenaFinished(payload));
       })
     );
 

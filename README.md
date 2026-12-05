@@ -1,4 +1,4 @@
-# CYBER ERA — Interactive Cybersecurity Museum
+# Operação Sentinela — Protegendo sistemas do passado ao presente
 
 > Museu digital interativo 2D em Pixel Art HD que apresenta a evolução histórica da cibersegurança no Brasil e no mundo em cinco eras narrativas.
 
@@ -6,7 +6,7 @@
 
 ## 1. Propósito do Projeto
 
-O **CYBER ERA** é uma experiência narrativa interativa projetada para apresentações em **pitch de 5 minutos** e ensino da história da computação, destacando a relação entre avanços de conectividade e os marcos mundiais e brasileiros da segurança digital.
+A **Operação Sentinela** (*Protegendo sistemas do passado ao presente*) é uma experiência narrativa interativa projetada para apresentações em **pitch de 5 minutos** e ensino da história da computação, destacando a relação entre avanços de conectividade e os marcos mundiais e brasileiros da segurança digital.
 
 Esta primeira entrega (**Milestone 01 — Vertical Slice**) implementa a fundação completa da aplicação e a **Era 01 — O Nascimento da Segurança Digital (1960–1989)**.
 
