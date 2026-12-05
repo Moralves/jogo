@@ -30,6 +30,19 @@ export interface CyberArenaSceneData {
   readonly modifiers?: ArenaSkillModifiers;
 }
 
+export interface CyberArenaDebugSnapshot {
+  readonly playerX: number;
+  readonly timeRemainingSec: number;
+  readonly baseDurationSec: number;
+  readonly speedMultiplier: number;
+}
+
+declare global {
+  interface Window {
+    __CYBER_ERA_ARENA_DEBUG__?: () => CyberArenaDebugSnapshot;
+  }
+}
+
 export class CyberArenaScene extends Phaser.Scene {
   private prototypeId: ArenaPrototypeId = 'm1-rotors';
   private machineId: MachineId = 'machine-1';
@@ -41,6 +54,9 @@ export class CyberArenaScene extends Phaser.Scene {
 
   private player!: Phaser.GameObjects.Sprite;
   private playerShadow!: Phaser.GameObjects.Ellipse;
+  private overclockEnabled = false;
+  private ntpAura?: Phaser.GameObjects.Ellipse;
+  private overclockTrailTimer = 0;
   private animState: 'idle' | 'walk' | 'dash' = 'idle';
 
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -118,6 +134,9 @@ export class CyberArenaScene extends Phaser.Scene {
     this.dashVy = 0;
     this.dashTrailTimer = 0;
     this.dashTrailStep = 0;
+    this.overclockTrailTimer = 0;
+    this.overclockEnabled = this.unlockedSkillIds.includes('chrono-overclock');
+    this.ntpAura = undefined;
     this.dashBadge = undefined;
     this.progressFill = undefined;
     this.progressTip = undefined;
@@ -158,6 +177,14 @@ export class CyberArenaScene extends Phaser.Scene {
     this.player.anims.timeScale = this.modifiers.speedMultiplier;
     this.player.play(this.character.idleAnimKey);
 
+    if (this.unlockedSkillIds.includes('chrono-dilation')) {
+      this.ntpAura = this.add
+        .ellipse(this.player.x, this.player.y - 4, 82, 24, 0x4fc3f7, 0.1)
+        .setStrokeStyle(2, 0x4fc3f7, 0.8)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(23.4);
+    }
+
     // Keyboard controls (WASD / Arrows / SPACE / E / R)
     if (this.input.keyboard) {
       this.input.keyboard.resetKeys();
@@ -190,6 +217,12 @@ export class CyberArenaScene extends Phaser.Scene {
 
     // Initialize selected era minigame mode
     this.mode.create(this.buildContext(this.readInput()));
+    window.__CYBER_ERA_ARENA_DEBUG__ = () => ({
+      playerX: this.player.x,
+      timeRemainingSec: this.timeRemainingSec,
+      baseDurationSec: this.mode.durationSec,
+      speedMultiplier: this.modifiers.speedMultiplier,
+    });
 
     // Listen for pause / restart / abort / character swap from Angular
     this.unsubscribers.push(
@@ -281,12 +314,76 @@ export class CyberArenaScene extends Phaser.Scene {
     }
 
     this.timeRemainingSec = Math.max(0, this.timeRemainingSec - dtSec);
+    this.overclockTrailTimer = Math.max(0, this.overclockTrailTimer - dtSec);
     this.updateArenaDash(dtSec);
     this.updateAmbientMotes(dtSec);
     this.updateConceptTicker(dtSec);
 
     const ctx = this.buildContext(this.readInput());
     this.mode.update(ctx, dtSec, this.timeRemainingSec);
+    this.updateNtpVisual(_time);
+  }
+
+  private updateNtpVisual(time: number): void {
+    this.ntpAura
+      ?.setPosition(this.player.x, this.player.y - 4)
+      .setAlpha(0.72 + Math.sin(time * 0.004) * 0.18);
+  }
+
+  private spawnOverclockTrail(deltaX: number, deltaY: number): void {
+    const magnitude = Math.hypot(deltaX, deltaY);
+    const dirX = deltaX / magnitude;
+    const dirY = deltaY / magnitude;
+    const sideX = -dirY;
+    const sideY = dirX;
+    const ghost = this.add
+      .sprite(
+        this.player.x - dirX * 16,
+        this.player.y - dirY * 16,
+        this.character.textureKey,
+        this.player.frame.name
+      )
+      .setOrigin(this.player.originX, this.player.originY)
+      .setScale(this.player.scaleX, this.player.scaleY)
+      .setFlipX(this.player.flipX)
+      .setTint(0x69ffc1)
+      .setAlpha(0.42)
+      .setDepth(23.6);
+    this.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      x: ghost.x - dirX * 24,
+      y: ghost.y - dirY * 24,
+      duration: 190,
+      onComplete: () => ghost.destroy(),
+    });
+
+    const angle = Math.atan2(dirY, dirX);
+    const bodyY = this.player.y - 55 * this.player.scaleY;
+    for (let index = 0; index < 3; index += 1) {
+      const distance = 30 + index * 15;
+      const offset = (index - 1) * 17;
+      const line = this.add
+        .rectangle(
+          this.player.x - dirX * distance + sideX * offset,
+          bodyY - dirY * distance + sideY * offset,
+          38 - index * 5,
+          2,
+          index === 1 ? 0x9dffe0 : 0x38e58c,
+          0.82
+        )
+        .setRotation(angle)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(23.7);
+      this.tweens.add({
+        targets: line,
+        x: line.x - dirX * 28,
+        y: line.y - dirY * 28,
+        alpha: 0,
+        duration: 180,
+        onComplete: () => line.destroy(),
+      });
+    }
   }
 
   private updateArenaDash(dtSec: number): void {
@@ -704,11 +801,17 @@ export class CyberArenaScene extends Phaser.Scene {
         const speedScale = this.modifiers.speedMultiplier;
         const nextX = Phaser.Math.Clamp(this.player.x + vx * speedScale * dtSec, minX, maxX);
         const nextY = Phaser.Math.Clamp(this.player.y + vy * speedScale * dtSec, minY, maxY);
-        const moving =
-          Math.abs(nextX - this.player.x) > 0.08 || Math.abs(nextY - this.player.y) > 0.08;
+        const deltaX = nextX - this.player.x;
+        const deltaY = nextY - this.player.y;
+        const moving = Math.abs(deltaX) > 0.08 || Math.abs(deltaY) > 0.08;
 
         this.player.setPosition(nextX, nextY);
         this.playerShadow.setPosition(nextX, nextY + 3);
+
+        if (moving && this.overclockEnabled && this.dashTimer <= 0 && this.overclockTrailTimer <= 0) {
+          this.overclockTrailTimer = 0.09;
+          this.spawnOverclockTrail(deltaX, deltaY);
+        }
 
         if (vx < -2) {
           this.player.setFlipX(true);
@@ -980,6 +1083,9 @@ export class CyberArenaScene extends Phaser.Scene {
     this.tickerBg = undefined;
     this.tickerLabel = undefined;
     this.tickerTimerSec = 0;
+    this.overclockEnabled = false;
+    this.ntpAura = undefined;
+    window.__CYBER_ERA_ARENA_DEBUG__ = undefined;
     this.mode?.destroy();
   }
 }

@@ -87,3 +87,11 @@ Para garantir profundidade cinematográfica com baixa complexidade técnica:
 
 ### Prompt Base — Personagem Visitante (Conceito/Referência)
 > `HD pixel art 2D side-view character sprite of a contemporary young adult museum visitor walking in profile, dark charcoal minimalist technical jacket over muted off-white shirt, dark slim trousers, dark sneakers, clean recognizable silhouette, grounded proportions, atmospheric subtle rim light, inspired by Katana ZERO and The Last Night pixel art, no weapons, no sci-fi armor, transparent background.`
+
+---
+
+## 8. Efeitos das Habilidades
+
+- **Overclock Neural:** indicar velocidade com pós-imagens do personagem e traços curtos alinhados ao deslocamento, visíveis apenas enquanto ele se move. O indicador textual permanece no HUD. Evitar contornos ovais estáticos ao redor do corpo.
+- **Sincronia NTP:** manter o anel azul junto aos pés e o indicador `+8s` no HUD para distinguir tempo adicional de aceleração.
+- **Referências de linguagem visual:** [rastro de dash orientado em Celeste](https://www.celestegame.com/changelog.html) e [movimento rápido em Katana ZERO](https://store.steampowered.com/app/460950/Katana_ZERO/). Efeitos desenhados programaticamente para o projeto, sem copiar imagens ou personagens.

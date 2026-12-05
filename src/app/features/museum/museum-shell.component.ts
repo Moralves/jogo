@@ -107,6 +107,21 @@ import { TouchControlsComponent } from './components/touch-controls/touch-contro
           </button>
         </div>
 
+        @if (state.unlockedSkills().includes('chrono-overclock') || state.unlockedSkills().includes('chrono-dilation')) {
+          <div class="arena-active-skills" aria-label="Habilidades ativas">
+            @if (state.unlockedSkills().includes('chrono-overclock')) {
+              <span class="arena-skill-chip overclock" data-testid="arena-skill-overclock">
+                OVERCLOCK · +16% VEL
+              </span>
+            }
+            @if (state.unlockedSkills().includes('chrono-dilation')) {
+              <span class="arena-skill-chip dilation" data-testid="arena-skill-dilation">
+                SINCRONIA NTP · +8s
+              </span>
+            }
+          </div>
+        }
+
         @if (state.arenaPaused()) {
           <app-arena-pause-modal
             [mission]="state.activeArenaDefinition()"
@@ -239,6 +254,33 @@ import { TouchControlsComponent } from './components/touch-controls/touch-contro
         justify-content: flex-end;
         gap: 8px;
       }
+
+      .arena-active-skills {
+        position: absolute;
+        top: max(58px, calc(var(--ce-safe-top) + 52px));
+        right: max(20px, var(--ce-safe-right));
+        z-index: 45;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: calc(100% - 20px);
+        gap: 6px;
+        pointer-events: none;
+      }
+
+      .arena-skill-chip {
+        padding: 5px 8px;
+        background: rgba(7, 13, 19, 0.96);
+        border: 1px solid currentColor;
+        font-family: var(--ce-font-mono);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+
+      .arena-skill-chip.overclock { color: #38e58c; }
+      .arena-skill-chip.dilation { color: #4fc3f7; }
 
       .arena-action-btn {
         padding: 7px 12px;

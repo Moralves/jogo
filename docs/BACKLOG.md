@@ -39,6 +39,7 @@ Status: `[x]` Concluído · `[-]` Em andamento · `[ ]` Pendente.
 | M2-12 | P0 | Redesign completo das 7 arenas (`Código Itamaraty 1944`, `ARPANET Outbreak`, `Construtor RNP 1989`, `Aho-Corasick Overdrive`, `Sala de Crise CERT.br`, `SOC Commander: Zero Trust`, `Corredor SPI PIX & LGPD`) + 7 cenários Pixel Art HD + Sistema de Feedback em 4 Camadas (Diagnóstico Causal, Passado→Presente, Selo APA, Laudo SOC e Matriz de 5 Pilares) | `[x]` | 7 backdrops HD (`scripts/build-arena-bgs.mjs`), 10 arenas validadas em Playwright com inspeção visual, 31/31 unitários e build de produção limpo |
 | M2-13 | P2 | Avaliação heurística formal de Nielsen + refinamento final para apresentação | `[ ]` | Relatório IHC consolidado |
 | M2-14 | P1 | Balancear MEMORY.IO para reduzir a agressividade dos bots | `[x]` | Perseguição limitada à proximidade, expansão e velocidade reduzidas, 60 segundos e 4 escudos; 32 testes unitários, Playwright no Chromium e build de produção validados |
+| M2-15 | P1 | Tornar Overclock Neural e Sincronia NTP efetivos e perceptíveis na gameplay | `[x]` | Velocidade real verificada no lobby e na arena; +8s verificados no relógio da arena; pós-imagens e linhas direcionais do Overclock em movimento, NTP e indicadores visíveis; Playwright e build validados |
 
 ---
 

@@ -18,6 +18,8 @@ export interface CyberEraDebugSnapshot {
   readonly characterId: CharacterId;
   readonly playerTextureKey: string;
   readonly playerX: number;
+  readonly speedMultiplier: number;
+  readonly elapsedSec: number;
   readonly minWalkX: number;
   readonly maxWalkX: number;
   readonly anim: string;
@@ -49,6 +51,7 @@ export class GalleryScene extends Phaser.Scene {
   private keyShift?: Phaser.Input.Keyboard.Key;
 
   private inputLocked = true;
+  private elapsedSec = 0;
   private activeCharacterId: CharacterId = DEFAULT_CHARACTER_ID;
   private unsubscribers: (() => void)[] = [];
 
@@ -60,6 +63,7 @@ export class GalleryScene extends Phaser.Scene {
     const eraId = data?.eraId ?? DEFAULT_ERA_ID;
     this.era = getEraDefinition(eraId);
     this.inputLocked = true;
+    this.elapsedSec = 0;
   }
 
   create(): void {
@@ -134,6 +138,8 @@ export class GalleryScene extends Phaser.Scene {
       characterId: this.player.currentCharacterId,
       playerTextureKey: this.player.currentTextureKey,
       playerX: Math.round(this.player.x),
+      speedMultiplier: this.player.currentSpeedMultiplier,
+      elapsedSec: this.elapsedSec,
       minWalkX: this.era.minWalkX,
       maxWalkX: this.era.maxWalkX,
       anim: this.player.currentAnim,
@@ -151,6 +157,7 @@ export class GalleryScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
+    this.elapsedSec += Math.min(delta, 100) / 1000;
     const moveLeft = Boolean(this.cursors?.left?.isDown || this.keyA?.isDown || virtualInputState.left);
     const moveRight = Boolean(this.cursors?.right?.isDown || this.keyD?.isDown || virtualInputState.right);
     const jumpPressed = Boolean(
