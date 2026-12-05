@@ -81,13 +81,21 @@ import { FeedbackCardData } from '../../../../domain/models/machine.models';
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding:
+          max(14px, var(--ce-safe-top))
+          max(14px, var(--ce-safe-right))
+          max(14px, var(--ce-safe-bottom))
+          max(14px, var(--ce-safe-left));
         background: rgba(6, 10, 14, 0.86);
         backdrop-filter: blur(6px);
       }
 
       .feedback-card {
         width: min(740px, 100%);
+        max-height: calc(100vh - 28px);
+        max-height: calc(100dvh - 24px - var(--ce-safe-top) - var(--ce-safe-bottom));
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         padding: 28px 32px;
         background: #101820;
         border: 1px solid rgba(56, 229, 140, 0.48);
@@ -241,6 +249,14 @@ import { FeedbackCardData } from '../../../../domain/models/machine.models';
       .btn-continue.warn {
         background: var(--ce-amber);
         border-color: var(--ce-amber);
+      }
+
+      @media (max-width: 640px), (max-height: 520px) {
+        .feedback-card { padding: 16px; gap: 12px; }
+        .block-text { font-size: 13.5px; line-height: 1.48; }
+        .reference-block { flex-direction: column; align-items: stretch; gap: 12px; }
+        .ref-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+        .btn-replay, .btn-continue { min-height: 44px; text-align: center; }
       }
     `,
   ],

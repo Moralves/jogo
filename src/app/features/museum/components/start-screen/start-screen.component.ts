@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { DeviceCapabilitiesService } from '../../../../core/services/device-capabilities.service';
 import { CHARACTERS_DATA, DEFAULT_CHARACTER_ID } from '../../../../domain/data/characters.data';
 import { CharacterDefinition, CharacterId } from '../../../../domain/models/character.models';
 import { EraDefinition } from '../../../../../game/data/era.models';
@@ -143,23 +144,27 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
               Relatório API
             </button>
 
-            <button
-              type="button"
-              class="btn-ghost"
-              (click)="toggleFullscreen.emit()"
-              data-testid="start-fullscreen-btn"
-            >
-              {{ isFullscreen ? 'Sair Tela Cheia' : 'Tela Cheia' }}
-            </button>
+            @if (device.supportsFullscreen()) {
+              <button
+                type="button"
+                class="btn-ghost"
+                (click)="toggleFullscreen.emit()"
+                data-testid="start-fullscreen-btn"
+              >
+                {{ isFullscreen ? 'Sair Tela Cheia' : 'Tela Cheia' }}
+              </button>
+            }
           </div>
         </form>
 
-        <div class="controls-strip" aria-label="Controles do teclado">
-          <span><kbd>A</kbd><kbd>D</kbd> Mover</span>
-          <span><kbd>E</kbd> Máquina</span>
-          <span><kbd>L</kbd> Loja</span>
-          <span><kbd>ESC</kbd> Menu</span>
-        </div>
+        @if (!device.isTouchMode()) {
+          <div class="controls-strip" aria-label="Controles do teclado">
+            <span><kbd>A</kbd><kbd>D</kbd> Mover</span>
+            <span><kbd>E</kbd> Máquina</span>
+            <span><kbd>L</kbd> Loja</span>
+            <span><kbd>ESC</kbd> Menu</span>
+          </div>
+        }
       </div>
     </section>
   `,
@@ -172,7 +177,11 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 18px 24px;
+        padding:
+          max(18px, var(--ce-safe-top))
+          max(24px, var(--ce-safe-right))
+          max(18px, var(--ce-safe-bottom))
+          max(24px, var(--ce-safe-left));
         background: radial-gradient(
           circle at 50% 42%,
           rgba(14, 24, 32, 0.74) 0%,
@@ -184,7 +193,9 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
       .start-card {
         width: min(820px, 100%);
         max-height: calc(100vh - 32px);
+        max-height: calc(100dvh - 24px - var(--ce-safe-top) - var(--ce-safe-bottom));
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         padding: 24px 32px;
         background: rgba(16, 23, 30, 0.96);
         border: 1px solid rgba(56, 229, 140, 0.36);
@@ -391,7 +402,8 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         border: 1px solid var(--ce-border);
         color: var(--ce-text-primary);
         font-family: var(--ce-font-mono);
-        font-size: 15px;
+        font-size: 16px;
+        min-height: 44px;
       }
 
       .field input:focus {
@@ -498,14 +510,135 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
       }
 
       @media (max-width: 640px) {
-        .character-grid {
-          grid-template-columns: 1fr;
+        .start-overlay {
+          padding:
+            max(10px, var(--ce-safe-top))
+            max(10px, var(--ce-safe-right))
+            max(10px, var(--ce-safe-bottom))
+            max(10px, var(--ce-safe-left));
+        }
+
+        .start-card {
+          padding: 16px;
+        }
+
+        .brand-lockup {
+          gap: 12px;
+          margin-bottom: 12px;
+        }
+
+        .brand-lockup app-sentinel-logo {
+          transform: scale(0.76);
+          transform-origin: left center;
+          margin-right: -18px;
+        }
+
+        .eyebrow {
+          font-size: 9.5px;
+          letter-spacing: 0.08em;
+        }
+
+        .brand-title {
+          font-size: 22px;
+        }
+
+        .brand-slogan {
+          font-size: 11.5px;
+        }
+
+        .briefing-box {
+          padding: 10px 12px;
+          margin-bottom: 12px;
+        }
+
+        .briefing-text {
+          font-size: 12.5px;
+        }
+
+        .character-card {
+          padding: 10px 8px;
+        }
+
+        .portrait-frame {
+          width: 76px;
+          height: 76px;
+        }
+
+        .character-state {
+          top: 6px;
+          right: 6px;
+          font-size: 8.5px;
+          padding: 2px 5px;
+        }
+
+        .actions-row {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+
+        .btn-primary {
+          grid-column: 1 / -1;
+          min-height: 46px;
+        }
+
+        .btn-shop,
+        .btn-ghost {
+          min-height: 44px;
+          padding: 10px 10px;
+          font-size: 12px;
+          text-align: center;
+        }
+      }
+
+      @media (max-height: 520px) {
+        .start-overlay {
+          padding:
+            max(8px, var(--ce-safe-top))
+            max(12px, var(--ce-safe-right))
+            max(8px, var(--ce-safe-bottom))
+            max(12px, var(--ce-safe-left));
+        }
+
+        .start-card {
+          padding: 14px 18px;
+        }
+
+        .brand-lockup {
+          margin-bottom: 8px;
+          gap: 12px;
+        }
+
+        .brand-lockup app-sentinel-logo {
+          transform: scale(0.7);
+          transform-origin: left center;
+          margin-right: -20px;
+        }
+
+        .briefing-box {
+          padding: 8px 12px;
+          margin-bottom: 10px;
+        }
+
+        .analyst-form {
+          gap: 8px;
+          margin-bottom: 8px;
+        }
+
+        .portrait-frame {
+          width: 64px;
+          height: 64px;
+        }
+
+        .character-card {
+          padding: 8px;
         }
       }
     `,
   ],
 })
 export class StartScreenComponent implements OnChanges {
+  readonly device = inject(DeviceCapabilitiesService);
   readonly characters: readonly CharacterDefinition[] = CHARACTERS_DATA;
 
   @Input({ required: true }) era!: EraDefinition;

@@ -32,6 +32,13 @@ class SynthSfxEngine {
   }
 
   /**
+   * Synchronously initializes/resumes the Web Audio context inside a user gesture (required by iOS Safari).
+   */
+  unlock(): void {
+    this.getAudioGraph();
+  }
+
+  /**
    * Matrix kinetic neural leap: tight sub-bass impulse + upward resonant air sweep + subtle cyber ping.
    */
   playJump(): void {

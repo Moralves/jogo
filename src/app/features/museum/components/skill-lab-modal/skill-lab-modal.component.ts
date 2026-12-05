@@ -160,15 +160,21 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 18px 24px;
+        padding:
+          max(14px, var(--ce-safe-top))
+          max(16px, var(--ce-safe-right))
+          max(14px, var(--ce-safe-bottom))
+          max(16px, var(--ce-safe-left));
         background: rgba(6, 10, 15, 0.84);
         backdrop-filter: blur(8px);
       }
 
       .lab-shell {
         width: min(1140px, 100%);
-        max-height: calc(100vh - 36px);
+        max-height: calc(100vh - 28px);
+        max-height: calc(100dvh - 24px - var(--ce-safe-top) - var(--ce-safe-bottom));
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         background: linear-gradient(160deg, rgba(12, 20, 29, 0.98), rgba(8, 13, 19, 0.99));
         border: 1px solid rgba(56, 229, 140, 0.48);
         box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
@@ -470,6 +476,21 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         font-size: 11px;
         font-weight: 800;
         letter-spacing: 0.08em;
+      }
+
+      @media (max-width: 900px) {
+        .lab-header { flex-wrap: wrap; gap: 12px; }
+        .modifiers-strip { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+        .skills-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      @media (max-width: 600px) {
+        .lab-shell { padding: 14px; gap: 12px; }
+        .traveler-meta h2 { font-size: 17px; }
+        .header-right { width: 100%; justify-content: space-between; }
+        .points-wallet { align-items: flex-start; }
+        .skills-grid { grid-template-columns: 1fr; }
+        .close-btn, .unlock-btn { min-height: 44px; }
       }
     `,
   ],

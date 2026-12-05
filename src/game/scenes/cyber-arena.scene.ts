@@ -10,6 +10,7 @@ import {
 } from '../../app/domain/models/skill.models';
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from '../config/phaser-config';
 import { gameEventBus } from '../events/game-event-bus';
+import { virtualInputState } from '../input/virtual-input.state';
 import { createArenaModeByPrototype } from '../minigames/arena-factory';
 import {
   ArenaContext,
@@ -178,6 +179,7 @@ export class CyberArenaScene extends Phaser.Scene {
         this.paused = paused;
         if (paused) {
           this.pausedAtMs = Date.now();
+          virtualInputState.reset();
           this.tweens.pauseAll();
           this.anims.pauseAll();
         } else {
@@ -186,6 +188,7 @@ export class CyberArenaScene extends Phaser.Scene {
             this.pausedAtMs = 0;
           }
           this.input.keyboard?.resetKeys();
+          virtualInputState.reset();
           this.tweens.resumeAll();
           this.anims.resumeAll();
         }
@@ -584,21 +587,27 @@ export class CyberArenaScene extends Phaser.Scene {
   }
 
   private readInput(): ArenaInputState {
-    const left = Boolean(this.cursors?.left?.isDown || this.keyA?.isDown);
-    const right = Boolean(this.cursors?.right?.isDown || this.keyD?.isDown);
-    const up = Boolean(this.cursors?.up?.isDown || this.keyW?.isDown);
-    const down = Boolean(this.cursors?.down?.isDown || this.keyS?.isDown);
+    const left = Boolean(this.cursors?.left?.isDown || this.keyA?.isDown || virtualInputState.left);
+    const right = Boolean(this.cursors?.right?.isDown || this.keyD?.isDown || virtualInputState.right);
+    const up = Boolean(this.cursors?.up?.isDown || this.keyW?.isDown || virtualInputState.up);
+    const down = Boolean(this.cursors?.down?.isDown || this.keyS?.isDown || virtualInputState.down);
     const spaceJust = Boolean(this.keySpace && Phaser.Input.Keyboard.JustDown(this.keySpace));
     const eJust = Boolean(this.keyE && Phaser.Input.Keyboard.JustDown(this.keyE));
-    const dashJust = Boolean(this.keyShift && Phaser.Input.Keyboard.JustDown(this.keyShift));
-    const actionHeld = Boolean(this.keySpace?.isDown || this.keyE?.isDown);
+    const dashJust = Boolean(
+      (this.keyShift && Phaser.Input.Keyboard.JustDown(this.keyShift)) ||
+        virtualInputState.consumeDash()
+    );
+    const actionJust = spaceJust || eJust || virtualInputState.consumeAction();
+    const actionHeld = Boolean(
+      this.keySpace?.isDown || this.keyE?.isDown || virtualInputState.actionHeld
+    );
 
     return {
       left,
       right,
       up,
       down,
-      actionPressed: spaceJust || eJust,
+      actionPressed: actionJust,
       actionHeld,
       dashPressed: dashJust,
     };
@@ -877,6 +886,7 @@ export class CyberArenaScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    virtualInputState.reset();
     for (const unsub of this.unsubscribers) {
       unsub();
     }

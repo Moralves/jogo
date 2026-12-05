@@ -47,7 +47,15 @@ export interface RecordPhaseActivityPayload {
   readonly attempts: number;
 }
 
-const API_BASE_URL = 'http://localhost:8080/api';
+function resolveApiBaseUrl(): string {
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    const protocol = window.location.protocol === 'https:' ? 'https:' : 'http:';
+    return `${protocol}//${window.location.hostname}:8080/api`;
+  }
+  return 'http://localhost:8080/api';
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 @Injectable({ providedIn: 'root' })
 export class AnalyticsApiService {

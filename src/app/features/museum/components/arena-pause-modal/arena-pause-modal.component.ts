@@ -114,7 +114,11 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding:
+          max(14px, var(--ce-safe-top))
+          max(14px, var(--ce-safe-right))
+          max(14px, var(--ce-safe-bottom))
+          max(14px, var(--ce-safe-left));
         background: rgba(6, 10, 14, 0.78);
         backdrop-filter: blur(7px);
       }
@@ -132,6 +136,10 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
 
       .pause-card {
         width: min(500px, 100%);
+        max-height: calc(100vh - 28px);
+        max-height: calc(100dvh - 24px - var(--ce-safe-top) - var(--ce-safe-bottom));
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         padding: 28px 30px;
         background: rgba(14, 21, 28, 0.98);
         border: 1px solid rgba(56, 229, 140, 0.48);
@@ -305,6 +313,12 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
 
       .btn-danger-solid:hover {
         filter: brightness(1.08);
+      }
+
+      @media (max-width: 600px), (max-height: 500px) {
+        .pause-card { padding: 16px 18px; gap: 10px; }
+        .pause-title { font-size: 20px; }
+        .btn-resume, .btn-secondary, .btn-danger-outline, .btn-danger-solid { min-height: 44px; padding: 10px 14px; }
       }
     `,
   ],

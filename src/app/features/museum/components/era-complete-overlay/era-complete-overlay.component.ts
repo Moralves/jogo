@@ -131,7 +131,11 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding:
+          max(14px, var(--ce-safe-top))
+          max(14px, var(--ce-safe-right))
+          max(14px, var(--ce-safe-bottom))
+          max(14px, var(--ce-safe-left));
         background: rgba(8, 12, 16, 0.88);
         backdrop-filter: blur(6px);
       }
@@ -139,7 +143,9 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
       .complete-card {
         width: min(940px, 100%);
         max-height: 94vh;
+        max-height: calc(100dvh - 24px - var(--ce-safe-top) - var(--ce-safe-bottom));
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         padding: 20px 28px;
         background: rgba(16, 23, 30, 0.98);
         border: 1px solid rgba(56, 229, 140, 0.45);
@@ -150,7 +156,8 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 16px;
+        flex-wrap: wrap;
+        gap: 14px;
         margin-bottom: 14px;
       }
 
@@ -342,6 +349,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
 
       .btn-group {
         display: flex;
+        flex-wrap: wrap;
         gap: 10px;
       }
 
@@ -365,13 +373,12 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
       }
 
       @media (max-width: 720px) {
-        .kpi-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .era-row {
-          flex-direction: column;
-          align-items: flex-start;
-        }
+        .complete-card { padding: 14px 16px; }
+        .complete-title { font-size: 18px; }
+        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .era-row { flex-direction: column; align-items: flex-start; }
+        .btn-group { width: 100%; }
+        .btn-primary, .btn-secondary { flex: 1 1 130px; min-height: 44px; text-align: center; }
       }
     `,
   ],

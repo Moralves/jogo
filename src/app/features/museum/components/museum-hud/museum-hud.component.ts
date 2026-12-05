@@ -1,4 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output, signal } from '@angular/core';
+import { DeviceCapabilitiesService } from '../../../../core/services/device-capabilities.service';
 import { CharacterDefinition } from '../../../../domain/models/character.models';
 import {
   AnalystProfile,
@@ -55,7 +56,24 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         </div>
       </div>
 
-      <div class="hud-right">
+      <div class="mobile-top-controls">
+        <span class="mobile-progress-chip" aria-label="Progresso das máquinas">
+          {{ stabilizedCount }}/{{ machines.length }}
+        </span>
+        <button
+          type="button"
+          class="mobile-menu-toggle"
+          [class.open]="menuOpen()"
+          [attr.aria-expanded]="menuOpen()"
+          aria-label="Abrir menu do museu"
+          (click)="toggleMobileMenu()"
+          data-testid="hud-mobile-menu-btn"
+        >
+          {{ menuOpen() ? '✕ Fechar' : '☰ Menu' }}
+        </button>
+      </div>
+
+      <div class="hud-right" [class.mobile-open]="menuOpen()">
         <div class="progress-box" data-testid="progress-indicator" aria-label="Status das 5 Máquinas">
           <div class="progress-meta">
             <span class="progress-label">MÁQUINAS</span>
@@ -92,7 +110,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
           type="button"
           class="hud-btn skills-btn"
           [class.has-points]="availableKnowledgePoints >= 100"
-          (click)="openSkillLab.emit()"
+          (click)="onMenuAction(openSkillLab)"
           title="Abrir Loja de Habilidades (L)"
           data-testid="hud-skills-btn"
         >
@@ -106,7 +124,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
           type="button"
           class="hud-btn"
           [class.active]="freeMode"
-          (click)="toggleFreeMode.emit()"
+          (click)="onMenuAction(toggleFreeMode)"
           title="Alternar Modo Livre"
           data-testid="hud-freemode-btn"
         >
@@ -116,7 +134,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         <button
           type="button"
           class="hud-btn"
-          (click)="openApiReport.emit()"
+          (click)="onMenuAction(openApiReport)"
           title="Relatório API (H2)"
           data-testid="hud-api-report-btn"
         >
@@ -126,7 +144,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         <button
           type="button"
           class="hud-btn"
-          (click)="openReport.emit()"
+          (click)="onMenuAction(openReport)"
           title="Auditoria da Sessão"
           data-testid="hud-report-btn"
         >
@@ -136,22 +154,24 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         <button
           type="button"
           class="hud-btn"
-          (click)="restart.emit()"
+          (click)="onMenuAction(restart)"
           title="Reiniciar"
           data-testid="hud-restart-btn"
         >
           Reiniciar
         </button>
 
-        <button
-          type="button"
-          class="hud-btn"
-          (click)="toggleFullscreen.emit()"
-          title="Alternar Tela Cheia"
-          data-testid="hud-fullscreen-btn"
-        >
-          {{ isFullscreen ? 'Janela' : 'Tela Cheia' }}
-        </button>
+        @if (device.supportsFullscreen()) {
+          <button
+            type="button"
+            class="hud-btn"
+            (click)="onMenuAction(toggleFullscreen)"
+            title="Alternar Tela Cheia"
+            data-testid="hud-fullscreen-btn"
+          >
+            {{ isFullscreen ? 'Janela' : 'Tela Cheia' }}
+          </button>
+        }
       </div>
     </header>
 
@@ -161,14 +181,16 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
       </div>
     }
 
-    <footer class="hud-bottom">
-      <div class="controls-hint">
-        <span><kbd>A</kbd><kbd>D</kbd> Mover</span>
-        <span><kbd>Espaço</kbd> Pular</span>
-        <span><kbd>Shift</kbd> Dash</span>
-        <span><kbd>E</kbd> Máquina</span>
-        <span><kbd>L</kbd> Loja</span>
-      </div>
+    <footer class="hud-bottom" [class.touch-active]="device.isTouchMode()">
+      @if (!device.isTouchMode()) {
+        <div class="controls-hint">
+          <span><kbd>A</kbd><kbd>D</kbd> Mover</span>
+          <span><kbd>Espaço</kbd> Pular</span>
+          <span><kbd>Shift</kbd> Dash</span>
+          <span><kbd>E</kbd> Máquina</span>
+          <span><kbd>L</kbd> Loja</span>
+        </div>
+      }
 
       <div class="bottom-actions">
         <button
@@ -178,7 +200,9 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
           (click)="openSkillLab.emit()"
           data-testid="lobby-shop-btn"
         >
-          <span class="shop-key">L</span>
+          @if (!device.isTouchMode()) {
+            <span class="shop-key">L</span>
+          }
           <span class="shop-copy">
             <strong>Loja de Habilidades</strong>
             <span class="shop-pts">{{ availableKnowledgePoints }} PTS</span>
@@ -192,7 +216,9 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
             (click)="interact.emit()"
             data-testid="hud-interact-btn"
           >
-            <span class="nearby-key">E</span>
+            @if (!device.isTouchMode()) {
+              <span class="nearby-key">E</span>
+            }
             <span class="nearby-label">
               Acessar {{ nearbyExhibit.year }}
             </span>
@@ -205,15 +231,50 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
     `
       .hud-top {
         position: absolute;
-        top: 14px;
-        left: 16px;
-        right: 16px;
+        top: max(14px, var(--ce-safe-top));
+        left: max(16px, var(--ce-safe-left));
+        right: max(16px, var(--ce-safe-right));
         z-index: 15;
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
         pointer-events: none;
+      }
+
+      .mobile-top-controls {
+        display: none;
+        pointer-events: auto;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .mobile-progress-chip {
+        padding: 6px 9px;
+        background: rgba(12, 18, 24, 0.92);
+        border: 1px solid rgba(56, 229, 140, 0.45);
+        color: var(--ce-phosphor);
+        font-family: var(--ce-font-mono);
+        font-size: 11px;
+        font-weight: 800;
+        white-space: nowrap;
+      }
+
+      .mobile-menu-toggle {
+        min-height: 40px;
+        padding: 8px 12px;
+        background: rgba(12, 18, 24, 0.94);
+        border: 1px solid rgba(56, 229, 140, 0.6);
+        color: var(--ce-text-primary);
+        font-family: var(--ce-font-mono);
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .mobile-menu-toggle.open {
+        border-color: var(--ce-amber);
+        color: var(--ce-amber);
       }
 
       .era-identity,
@@ -474,9 +535,9 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
 
       .hud-bottom {
         position: absolute;
-        left: 20px;
-        right: 20px;
-        bottom: 16px;
+        left: max(20px, var(--ce-safe-left));
+        right: max(20px, var(--ce-safe-right));
+        bottom: max(16px, var(--ce-safe-bottom));
         z-index: 15;
         display: flex;
         align-items: center;
@@ -485,8 +546,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         pointer-events: none;
       }
 
-      .controls-hint,
-      .exploration-tip {
+      .controls-hint {
         padding: 8px 14px;
         background: rgba(10, 14, 18, 0.84);
         border: 1px solid var(--ce-border);
@@ -597,10 +657,41 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         font-size: 12px;
         font-weight: 800;
       }
+
+      .hud-bottom.touch-active {
+        bottom: max(92px, calc(var(--ce-safe-bottom) + 86px));
+      }
+
+      @media (max-width: 960px), (max-height: 520px) {
+        .hud-top { top: max(8px, var(--ce-safe-top)); left: max(10px, var(--ce-safe-left)); right: max(10px, var(--ce-safe-right)); }
+        .mobile-top-controls { display: inline-flex; }
+        .era-identity { max-width: calc(100% - 148px); padding: 4px 8px 4px 5px; }
+        .era-titles .era-title, .character-sub, .controls-hint, .lobby-shop-cta { display: none; }
+        .hud-right {
+          display: none; position: absolute; top: calc(100% + 8px); right: 0;
+          width: min(300px, calc(100vw - 20px));
+          max-height: calc(100dvh - 76px - var(--ce-safe-top) - var(--ce-safe-bottom));
+          overflow-y: auto; padding: 10px; background: rgba(10, 16, 23, 0.97);
+          border: 1px solid rgba(56, 229, 140, 0.45); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78);
+          flex-direction: column; align-items: stretch; gap: 8px; z-index: 22;
+        }
+        .hud-right.mobile-open { display: flex; }
+        .progress-box { flex-direction: column; align-items: stretch; gap: 6px; }
+        .progress-meta { justify-content: space-between; }
+        .progress-dots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+        .machine-pill { min-height: 36px; font-size: 11px; }
+        .hud-btn { min-height: 44px; padding: 10px 12px; font-size: 12.5px; text-align: left; justify-content: flex-start; }
+        .locked-toast { top: max(60px, calc(var(--ce-safe-top) + 52px)); max-width: calc(100% - 24px); text-align: center; font-size: 11px; padding: 8px 12px; }
+        .hud-bottom { left: max(10px, var(--ce-safe-left)); right: max(10px, var(--ce-safe-right)); bottom: max(10px, var(--ce-safe-bottom)); justify-content: flex-end; }
+        .nearby-action { min-height: 44px; padding: 10px 16px; }
+      }
     `,
   ],
 })
 export class MuseumHudComponent {
+  readonly device = inject(DeviceCapabilitiesService);
+  readonly menuOpen = signal<boolean>(false);
+
   @Input({ required: true }) era!: EraDefinition;
   @Input({ required: true }) analyst!: AnalystProfile;
   @Input({ required: true }) character!: CharacterDefinition;
@@ -629,8 +720,18 @@ export class MuseumHudComponent {
     return this.hubStates.filter((s) => s.status === 'STABILIZED').length;
   }
 
+  toggleMobileMenu(): void {
+    this.menuOpen.update((open) => !open);
+  }
+
+  onMenuAction(emitter: EventEmitter<void>): void {
+    this.menuOpen.set(false);
+    emitter.emit();
+  }
+
   onMachinePillClick(machineId: MachineId): void {
     if (this.freeMode) {
+      this.menuOpen.set(false);
       this.selectMachine.emit(machineId);
     }
   }

@@ -167,7 +167,11 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 24px;
+        padding:
+          max(14px, var(--ce-safe-top))
+          max(14px, var(--ce-safe-right))
+          max(14px, var(--ce-safe-bottom))
+          max(14px, var(--ce-safe-left));
         background: rgba(6, 10, 14, 0.88);
         backdrop-filter: blur(6px);
       }
@@ -175,6 +179,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
       .report-window {
         width: min(1020px, 100%);
         max-height: 92vh;
+        max-height: calc(100dvh - 24px - var(--ce-safe-top) - var(--ce-safe-bottom));
         background: rgba(15, 22, 30, 0.98);
         border: 1px solid rgba(56, 229, 140, 0.44);
         box-shadow: 0 28px 76px rgba(0, 0, 0, 0.8);
@@ -218,10 +223,12 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
       .header-actions {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 10px;
       }
 
       .phase-filter {
+        max-width: 100%;
         padding: 8px 12px;
         background: #080c10;
         border: 1px solid var(--ce-border);
@@ -406,6 +413,16 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         text-align: center;
         color: var(--ce-text-secondary);
         border: 1px dashed var(--ce-border);
+      }
+
+      @media (max-width: 720px) {
+        .report-header, .report-body { padding: 12px 14px; }
+        .report-header h2 { font-size: 17px; }
+        .header-actions { width: 100%; }
+        .phase-filter { flex: 1 1 100%; min-height: 44px; font-size: 16px; }
+        .btn-refresh, .btn-close { flex: 1 1 120px; min-height: 44px; text-align: center; }
+        .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .activity-table th, .activity-table td { white-space: nowrap; padding: 8px 10px; font-size: 12px; }
       }
     `,
   ],

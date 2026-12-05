@@ -5,6 +5,7 @@ import { DEFAULT_ERA_ID, getEraDefinition } from '../data/eras.registry';
 import { EraDefinition } from '../data/era.models';
 import { PlayerEntity } from '../entities/player.entity';
 import { gameEventBus } from '../events/game-event-bus';
+import { virtualInputState } from '../input/virtual-input.state';
 import { AtmosphereSystem } from '../systems/atmosphere.system';
 import { ExhibitInteractionSystem } from '../systems/exhibit-interaction.system';
 
@@ -123,6 +124,7 @@ export class GalleryScene extends Phaser.Scene {
     this.bindBusEvents();
     this.events.on(Phaser.Scenes.Events.WAKE, () => {
       this.input.keyboard?.resetKeys();
+      virtualInputState.reset();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanup());
     this.events.once(Phaser.Scenes.Events.DESTROY, () => this.cleanup());
@@ -149,14 +151,18 @@ export class GalleryScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
-    const moveLeft = Boolean(this.cursors?.left?.isDown || this.keyA?.isDown);
-    const moveRight = Boolean(this.cursors?.right?.isDown || this.keyD?.isDown);
+    const moveLeft = Boolean(this.cursors?.left?.isDown || this.keyA?.isDown || virtualInputState.left);
+    const moveRight = Boolean(this.cursors?.right?.isDown || this.keyD?.isDown || virtualInputState.right);
     const jumpPressed = Boolean(
       (this.keySpace && Phaser.Input.Keyboard.JustDown(this.keySpace)) ||
         (this.keyW && Phaser.Input.Keyboard.JustDown(this.keyW)) ||
-        (this.cursors?.up && Phaser.Input.Keyboard.JustDown(this.cursors.up))
+        (this.cursors?.up && Phaser.Input.Keyboard.JustDown(this.cursors.up)) ||
+        virtualInputState.consumeJump()
     );
-    const dashPressed = Boolean(this.keyShift && Phaser.Input.Keyboard.JustDown(this.keyShift));
+    const dashPressed = Boolean(
+      (this.keyShift && Phaser.Input.Keyboard.JustDown(this.keyShift)) ||
+        virtualInputState.consumeDash()
+    );
 
     this.player.update(delta, moveLeft, moveRight, this.inputLocked, jumpPressed, dashPressed);
     this.atmosphere.update(delta, this.era.floorY);
@@ -188,6 +194,7 @@ export class GalleryScene extends Phaser.Scene {
       gameEventBus.on('ui:set-input-locked', ({ locked }) => {
         this.inputLocked = locked;
         if (locked) {
+          virtualInputState.reset();
           this.player.update(16, false, false, true);
         }
       }),
@@ -253,6 +260,7 @@ export class GalleryScene extends Phaser.Scene {
   }
 
   private cleanup(): void {
+    virtualInputState.reset();
     for (const unsub of this.unsubscribers) {
       unsub();
     }
