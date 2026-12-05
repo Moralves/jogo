@@ -20,6 +20,8 @@ export class PlayerEntity {
   public readonly sprite: Phaser.GameObjects.Sprite;
   private readonly scene: Phaser.Scene;
   private readonly shadow: Phaser.GameObjects.Ellipse;
+  private readonly overclockAura: Phaser.GameObjects.Ellipse;
+  private readonly overclockLabel: Phaser.GameObjects.Text;
   private readonly minX: number;
   private readonly maxX: number;
   private readonly speedPxPerSec: number;
@@ -41,6 +43,7 @@ export class PlayerEntity {
   private dashDir: 1 | -1 = 1;
   private afterimageTimer = 0;
   private afterimageStep = 0;
+  private overclockTrailTimer = 0;
   private squashTimer = 0;
 
   constructor(scene: Phaser.Scene, config: PlayerConfig) {
@@ -58,6 +61,25 @@ export class PlayerEntity {
     this.shadow = scene.add
       .ellipse(config.startX, config.floorY + 2, 74, 16, 0x05080b, 0.56)
       .setDepth(39);
+
+    this.overclockAura = scene.add
+      .ellipse(config.startX, config.floorY - 100, 92, 180, 0x38e58c, 0.06)
+      .setStrokeStyle(2, 0x38e58c, 0.7)
+      .setBlendMode(Phaser.BlendModes.ADD)
+      .setDepth(39.2)
+      .setVisible(false);
+    this.overclockLabel = scene.add
+      .text(config.startX, config.floorY - 238, '', {
+        fontFamily: '"Cascadia Code", Consolas, monospace',
+        fontSize: '11px',
+        fontStyle: 'bold',
+        color: '#38E58C',
+        backgroundColor: '#081018',
+        padding: { x: 5, y: 2 },
+      })
+      .setOrigin(0.5)
+      .setDepth(41)
+      .setVisible(false);
 
     this.sprite = scene.add
       .sprite(config.startX, config.floorY, this.character.textureKey, 0)
@@ -86,6 +108,11 @@ export class PlayerEntity {
   setSpeedMultiplier(multiplier: number): void {
     this.speedMultiplier = Math.max(0.5, Math.min(2, multiplier));
     this.sprite.anims.timeScale = this.speedMultiplier;
+    const active = this.speedMultiplier > 1;
+    this.overclockAura.setVisible(active);
+    this.overclockLabel
+      .setText(active ? `OVERCLOCK +${Math.round((this.speedMultiplier - 1) * 100)}% VEL` : '')
+      .setVisible(active);
   }
 
   private ensureAnimations(character: CharacterDefinition): void {
@@ -119,10 +146,12 @@ export class PlayerEntity {
     const dtSec = Math.min(deltaMs, 100) / 1000;
     this.dashCooldown = Math.max(0, this.dashCooldown - dtSec);
     this.afterimageTimer = Math.max(0, this.afterimageTimer - dtSec);
+    this.overclockTrailTimer = Math.max(0, this.overclockTrailTimer - dtSec);
 
     if (locked) {
       this.landImmediately();
       this.setIdle();
+      this.updateOverclockVisual();
       return;
     }
 
@@ -196,6 +225,11 @@ export class PlayerEntity {
       this.sprite.setFlipX(this.facing === 'left');
     }
 
+    if (movedHorizontally && this.speedMultiplier > 1 && this.dashTimer <= 0 && this.overclockTrailTimer <= 0) {
+      this.overclockTrailTimer = 0.13;
+      this.spawnOverclockTrail();
+    }
+
     // 4. Vertical Jump Gravity + 3-Phase Dynamic Jump Poses + Ground Shadow Scaling
     if (!this.isGrounded && this.dashTimer <= 0) {
       const gravity = 1540;
@@ -233,6 +267,7 @@ export class PlayerEntity {
     const heightRatio = Math.min(1, jumpHeight / 105);
     this.shadow.setScale(1 - heightRatio * 0.42, 1 - heightRatio * 0.35);
     this.shadow.setAlpha(0.56 * (1 - heightRatio * 0.48));
+    this.updateOverclockVisual();
 
     // 5. Animation state resolution when grounded & not dashing
     if (this.dashTimer > 0 || !this.isGrounded) {
@@ -254,6 +289,7 @@ export class PlayerEntity {
     this.facing = 'right';
     this.sprite.setFlipX(false);
     this.setIdle();
+    this.updateOverclockVisual();
   }
 
   moveToX(targetX: number): void {
@@ -269,6 +305,7 @@ export class PlayerEntity {
     this.sprite.x = clampedX;
     this.shadow.x = clampedX;
     this.setIdle();
+    this.updateOverclockVisual();
   }
 
   get x(): number {
@@ -295,9 +332,38 @@ export class PlayerEntity {
     return this.sprite.texture.key;
   }
 
+  get currentSpeedMultiplier(): number {
+    return this.speedMultiplier;
+  }
+
   destroy(): void {
+    this.overclockAura.destroy();
+    this.overclockLabel.destroy();
     this.shadow.destroy();
     this.sprite.destroy();
+  }
+
+  private updateOverclockVisual(): void {
+    if (!this.overclockAura.visible) return;
+    this.overclockAura.setPosition(this.sprite.x, this.sprite.y - 100);
+    this.overclockLabel.setPosition(this.sprite.x, this.sprite.y - 238);
+  }
+
+  private spawnOverclockTrail(): void {
+    const trail = this.scene.add
+      .sprite(this.sprite.x, this.sprite.y, this.character.textureKey, this.sprite.frame.name)
+      .setOrigin(0.5, 0.97)
+      .setScale(this.sprite.scaleX, this.sprite.scaleY)
+      .setFlipX(this.sprite.flipX)
+      .setTint(0x38e58c)
+      .setAlpha(0.3)
+      .setDepth(39.4);
+    this.scene.tweens.add({
+      targets: trail,
+      alpha: 0,
+      duration: 220,
+      onComplete: () => trail.destroy(),
+    });
   }
 
   private setIdle(): void {

@@ -40,6 +40,8 @@ Este inventário rastreia todos os ativos gráficos utilizados no projeto, sua o
 
 > **Revisão MEMORY.IO (M2-14):** Ajuste de dificuldade sem adição ou substituição de assets. O inventário acima permanece válido.
 
+> **Revisão de habilidades (M2-15):** Aura, rastro e indicadores de Overclock Neural e Sincronia NTP são renderizados em Phaser/HTML; nenhum asset externo foi adicionado.
+
 ---
 
 ## Prompts Efetivamente Utilizados

@@ -29,6 +29,19 @@ export interface CyberArenaSceneData {
   readonly modifiers?: ArenaSkillModifiers;
 }
 
+export interface CyberArenaDebugSnapshot {
+  readonly playerX: number;
+  readonly timeRemainingSec: number;
+  readonly baseDurationSec: number;
+  readonly speedMultiplier: number;
+}
+
+declare global {
+  interface Window {
+    __CYBER_ERA_ARENA_DEBUG__?: () => CyberArenaDebugSnapshot;
+  }
+}
+
 export class CyberArenaScene extends Phaser.Scene {
   private prototypeId: ArenaPrototypeId = 'm1-rotors';
   private machineId: MachineId = 'machine-1';
@@ -40,6 +53,9 @@ export class CyberArenaScene extends Phaser.Scene {
 
   private player!: Phaser.GameObjects.Sprite;
   private playerShadow!: Phaser.GameObjects.Ellipse;
+  private overclockAura?: Phaser.GameObjects.Ellipse;
+  private ntpAura?: Phaser.GameObjects.Ellipse;
+  private overclockTrailTimer = 0;
   private animState: 'idle' | 'walk' | 'dash' = 'idle';
 
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -117,6 +133,9 @@ export class CyberArenaScene extends Phaser.Scene {
     this.dashVy = 0;
     this.dashTrailTimer = 0;
     this.dashTrailStep = 0;
+    this.overclockTrailTimer = 0;
+    this.overclockAura = undefined;
+    this.ntpAura = undefined;
     this.dashBadge = undefined;
     this.progressFill = undefined;
     this.progressTip = undefined;
@@ -157,6 +176,21 @@ export class CyberArenaScene extends Phaser.Scene {
     this.player.anims.timeScale = this.modifiers.speedMultiplier;
     this.player.play(this.character.idleAnimKey);
 
+    if (this.unlockedSkillIds.includes('chrono-overclock')) {
+      this.overclockAura = this.add
+        .ellipse(this.player.x, this.player.y - 55, 76, 124, 0x38e58c, 0.06)
+        .setStrokeStyle(2, 0x38e58c, 0.7)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(23.5);
+    }
+    if (this.unlockedSkillIds.includes('chrono-dilation')) {
+      this.ntpAura = this.add
+        .ellipse(this.player.x, this.player.y - 4, 82, 24, 0x4fc3f7, 0.1)
+        .setStrokeStyle(2, 0x4fc3f7, 0.8)
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setDepth(23.4);
+    }
+
     // Keyboard controls (WASD / Arrows / SPACE / E / R)
     if (this.input.keyboard) {
       this.input.keyboard.resetKeys();
@@ -189,6 +223,12 @@ export class CyberArenaScene extends Phaser.Scene {
 
     // Initialize selected era minigame mode
     this.mode.create(this.buildContext(this.readInput()));
+    window.__CYBER_ERA_ARENA_DEBUG__ = () => ({
+      playerX: this.player.x,
+      timeRemainingSec: this.timeRemainingSec,
+      baseDurationSec: this.mode.durationSec,
+      speedMultiplier: this.modifiers.speedMultiplier,
+    });
 
     // Listen for pause / restart / abort / character swap from Angular
     this.unsubscribers.push(
@@ -278,12 +318,40 @@ export class CyberArenaScene extends Phaser.Scene {
     }
 
     this.timeRemainingSec = Math.max(0, this.timeRemainingSec - dtSec);
+    this.overclockTrailTimer = Math.max(0, this.overclockTrailTimer - dtSec);
     this.updateArenaDash(dtSec);
     this.updateAmbientMotes(dtSec);
     this.updateConceptTicker(dtSec);
 
     const ctx = this.buildContext(this.readInput());
     this.mode.update(ctx, dtSec, this.timeRemainingSec);
+    this.updateSkillVisuals(_time);
+  }
+
+  private updateSkillVisuals(time: number): void {
+    this.overclockAura
+      ?.setPosition(this.player.x, this.player.y - 55 * this.player.scaleY)
+      .setAlpha(0.72 + Math.sin(time * 0.006) * 0.18);
+    this.ntpAura
+      ?.setPosition(this.player.x, this.player.y - 4)
+      .setAlpha(0.72 + Math.sin(time * 0.004) * 0.18);
+  }
+
+  private spawnOverclockTrail(): void {
+    const ghost = this.add
+      .sprite(this.player.x, this.player.y, this.character.textureKey, this.player.frame.name)
+      .setOrigin(this.player.originX, this.player.originY)
+      .setScale(this.player.scaleX, this.player.scaleY)
+      .setFlipX(this.player.flipX)
+      .setTint(0x38e58c)
+      .setAlpha(0.3)
+      .setDepth(23.6);
+    this.tweens.add({
+      targets: ghost,
+      alpha: 0,
+      duration: 220,
+      onComplete: () => ghost.destroy(),
+    });
   }
 
   private updateArenaDash(dtSec: number): void {
@@ -699,6 +767,11 @@ export class CyberArenaScene extends Phaser.Scene {
         this.player.setPosition(nextX, nextY);
         this.playerShadow.setPosition(nextX, nextY + 3);
 
+        if (moving && this.overclockAura && this.dashTimer <= 0 && this.overclockTrailTimer <= 0) {
+          this.overclockTrailTimer = 0.13;
+          this.spawnOverclockTrail();
+        }
+
         if (vx < -2) {
           this.player.setFlipX(true);
         } else if (vx > 2) {
@@ -968,6 +1041,9 @@ export class CyberArenaScene extends Phaser.Scene {
     this.tickerBg = undefined;
     this.tickerLabel = undefined;
     this.tickerTimerSec = 0;
+    this.overclockAura = undefined;
+    this.ntpAura = undefined;
+    window.__CYBER_ERA_ARENA_DEBUG__ = undefined;
     this.mode?.destroy();
   }
 }
