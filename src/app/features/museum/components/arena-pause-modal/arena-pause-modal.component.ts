@@ -1,11 +1,12 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ArenaPrototypeDefinition } from '../../../../domain/entities/arena-debrief';
+import { AudioControlComponent } from '../audio-control/audio-control.component';
 import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component';
 
 @Component({
   selector: 'app-arena-pause-modal',
   standalone: true,
-  imports: [SentinelLogoComponent],
+  imports: [SentinelLogoComponent, AudioControlComponent],
   template: `
     <section
       class="pause-backdrop"
@@ -57,6 +58,11 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
               >
                 {{ audioMuted ? 'Som: Mudo' : 'Som: ON' }}
               </button>
+            </div>
+
+            <div class="pause-volume-row">
+              <span class="pause-volume-label">VOLUME DA MÚSICA</span>
+              <app-audio-control [compact]="true" />
             </div>
 
             <div class="divider"></div>
@@ -219,6 +225,25 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
+      }
+
+      .pause-volume-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 6px 10px;
+        background: rgba(10, 14, 18, 0.72);
+        border: 1px solid var(--ce-border);
+      }
+
+      .pause-volume-label {
+        font-family: var(--ce-font-mono);
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: var(--ce-text-secondary);
       }
 
       .divider {

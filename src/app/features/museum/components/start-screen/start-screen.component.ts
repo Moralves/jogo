@@ -3,12 +3,13 @@ import { DeviceCapabilitiesService } from '../../../../core/services/device-capa
 import { CHARACTERS_DATA, DEFAULT_CHARACTER_ID } from '../../../../domain/data/characters.data';
 import { CharacterDefinition, CharacterId } from '../../../../domain/models/character.models';
 import { EraDefinition } from '../../../../../game/data/era.models';
+import { AudioControlComponent } from '../audio-control/audio-control.component';
 import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component';
 
 @Component({
   selector: 'app-start-screen',
   standalone: true,
-  imports: [SentinelLogoComponent],
+  imports: [SentinelLogoComponent, AudioControlComponent],
   template: `
     <section
       class="start-overlay"
@@ -105,16 +106,19 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
             </div>
           }
 
-          <label class="free-mode-toggle">
-            <input
-              type="checkbox"
-              name="freeMode"
-              [checked]="freeModeEnabled"
-              (change)="onFreeModeChange($event)"
-              data-testid="start-freemode-checkbox"
-            />
-            <span>Modo Livre (libera as 5 Máquinas e +300 PTS na Loja)</span>
-          </label>
+          <div class="options-row">
+            <label class="free-mode-toggle">
+              <input
+                type="checkbox"
+                name="freeMode"
+                [checked]="freeModeEnabled"
+                (change)="onFreeModeChange($event)"
+                data-testid="start-freemode-checkbox"
+              />
+              <span>Modo Livre (libera as 5 Máquinas e +300 PTS na Loja)</span>
+            </label>
+            <app-audio-control [compact]="true" />
+          </div>
 
           <div class="actions-row">
             <button
@@ -415,6 +419,14 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         font-size: 12px;
         color: #ff9c94;
         font-family: var(--ce-font-mono);
+      }
+
+      .options-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
       }
 
       .free-mode-toggle {

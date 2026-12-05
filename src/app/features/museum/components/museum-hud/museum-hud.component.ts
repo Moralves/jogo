@@ -8,12 +8,13 @@ import {
   MachineId,
 } from '../../../../domain/models/machine.models';
 import { EraDefinition, ExhibitDefinition } from '../../../../../game/data/era.models';
+import { AudioControlComponent } from '../audio-control/audio-control.component';
 import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component';
 
 @Component({
   selector: 'app-museum-hud',
   standalone: true,
-  imports: [SentinelLogoComponent],
+  imports: [SentinelLogoComponent, AudioControlComponent],
   template: `
     <header class="hud-top" data-testid="museum-hud">
       <div class="era-identity">
@@ -160,6 +161,8 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         >
           Reiniciar
         </button>
+
+        <app-audio-control [compact]="true" />
 
         @if (device.supportsFullscreen()) {
           <button

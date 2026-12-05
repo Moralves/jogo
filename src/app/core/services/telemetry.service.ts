@@ -14,6 +14,7 @@ export type TelemetryEventType =
   | 'stage_attempt'
   | 'machine_stabilized'
   | 'skill_unlocked'
+  | 'soc_decision_validated'
   | 'audit_report_viewed'
   | 'session_restarted';
 

@@ -1,6 +1,6 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
-import { synthSfx } from '../../../game/systems/synth-sfx.system';
+import { Component, effect, HostListener, inject, signal } from '@angular/core';
 import { DeviceCapabilitiesService } from '../../core/services/device-capabilities.service';
+import { MusicAudioService } from '../../core/services/music-audio.service';
 import { MuseumStateService } from '../../core/services/museum-state.service';
 import { AnalyticsReportModalComponent } from './components/analytics-report-modal/analytics-report-modal.component';
 import { ArenaPauseModalComponent } from './components/arena-pause-modal/arena-pause-modal.component';
@@ -132,6 +132,7 @@ import { TouchControlsComponent } from './components/touch-controls/touch-contro
             (launchArena)="state.launchArena($event)"
             (replayFeedback)="state.replayAfterFeedback()"
             (continueFeedback)="state.continueAfterFeedback()"
+            (decisionBonus)="state.awardDecisionBonus($event)"
             (close)="state.closeExhibit()"
           />
         }
@@ -343,9 +344,17 @@ import { TouchControlsComponent } from './components/touch-controls/touch-contro
 export class MuseumShellComponent {
   readonly state = inject(MuseumStateService);
   readonly device = inject(DeviceCapabilitiesService);
+  readonly music = inject(MusicAudioService);
   readonly isFullscreen = signal<boolean>(false);
-  readonly audioMuted = signal<boolean>(synthSfx.isMuted());
+  readonly audioMuted = this.music.muted;
   private readonly orientationDismissed = signal<boolean>(false);
+
+  constructor() {
+    effect(() => {
+      const screen = this.state.screen();
+      this.music.setTrack(screen === 'playing-arena' ? 'gameplay' : 'menu');
+    });
+  }
 
   shouldShowTouchControls(): boolean {
     if (!this.device.isTouchMode() || this.shouldSuggestLandscape()) {
@@ -379,8 +388,7 @@ export class MuseumShellComponent {
   }
 
   toggleArenaAudio(): void {
-    synthSfx.unlock();
-    this.audioMuted.set(synthSfx.toggleMuted());
+    this.music.toggleMuted();
   }
 
   onStartJourney(event: {
@@ -388,7 +396,7 @@ export class MuseumShellComponent {
     readonly characterId: 'male' | 'female';
     readonly freeMode: boolean;
   }): void {
-    synthSfx.unlock();
+    this.music.unlockAndPlay();
     this.state.startJourney(event.playerName, event.characterId, event.freeMode);
   }
 

@@ -35,6 +35,11 @@ test.describe('Mobile Responsiveness & Touch Controls', () => {
         timeout: 15_000,
       });
 
+      // Verify audio volume control is visible and functional on Start Screen
+      await expect(page.getByTestId('audio-control')).toBeVisible();
+      await page.getByTestId('audio-volume-slider').fill('20');
+      await expect(page.getByTestId('audio-volume-value')).toContainText('20%');
+
       // Verify zero horizontal overflow on Start Screen
       const startOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth

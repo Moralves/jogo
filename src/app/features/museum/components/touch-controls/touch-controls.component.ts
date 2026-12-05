@@ -22,20 +22,113 @@ interface TouchControlProfile {
   readonly hasJump: boolean;
   readonly hasAction: boolean;
   readonly actionLabel: string;
+  readonly hasSecondary: boolean;
+  readonly secondaryLabel: string;
   readonly hasDash: boolean;
+  readonly hasSlots: boolean;
 }
 
 const ARENA_TOUCH_PROFILES: Readonly<Record<ArenaPrototypeId, TouchControlProfile>> = {
-  'm1-rotors': { axes: 'horizontal', hasJump: false, hasAction: true, actionLabel: 'TRAVAR', hasDash: true },
-  'br1-itamaraty-morse': { axes: '4-way', hasJump: false, hasAction: true, actionLabel: 'DASH', hasDash: false },
-  'm2-memory-io': { axes: '4-way', hasJump: false, hasAction: true, actionLabel: 'PULSO', hasDash: true },
-  'br2-serpro-conveyor': { axes: 'horizontal', hasJump: false, hasAction: true, actionLabel: 'SMASH', hasDash: true },
-  'm3-reaper-maze': { axes: '4-way', hasJump: false, hasAction: false, actionLabel: 'AÇÃO', hasDash: true },
-  'br3-rnp-backbone': { axes: '4-way', hasJump: false, hasAction: true, actionLabel: 'LIMPAR', hasDash: true },
-  'm4-packet-defender': { axes: 'vertical', hasJump: false, hasAction: true, actionLabel: 'BLOQ', hasDash: false },
-  'br4-certbr-banker': { axes: '4-way', hasJump: false, hasAction: true, actionLabel: 'BLOQ', hasDash: true },
-  'm5-ransomware-io': { axes: '4-way', hasJump: false, hasAction: true, actionLabel: 'PULSO', hasDash: true },
-  'br5-pix-lgpd-med': { axes: '4-way', hasJump: false, hasAction: true, actionLabel: 'MED', hasDash: true },
+  'm1-rotors': {
+    axes: 'horizontal',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'TRAVAR',
+    hasSecondary: false,
+    secondaryLabel: '',
+    hasDash: true,
+    hasSlots: false,
+  },
+  'br1-itamaraty-morse': {
+    axes: 'horizontal',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'CIFRAR',
+    hasSecondary: false,
+    secondaryLabel: '',
+    hasDash: true,
+    hasSlots: false,
+  },
+  'm2-memory-io': {
+    axes: '4-way',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'PULSO',
+    hasSecondary: false,
+    secondaryLabel: '',
+    hasDash: true,
+    hasSlots: false,
+  },
+  'br2-serpro-conveyor': {
+    axes: 'horizontal',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'SMASH',
+    hasSecondary: false,
+    secondaryLabel: '',
+    hasDash: true,
+    hasSlots: false,
+  },
+  'm3-reaper-maze': {
+    axes: '4-way',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'VACINA',
+    hasSecondary: true,
+    secondaryLabel: 'CORTAR',
+    hasDash: true,
+    hasSlots: false,
+  },
+  'br3-rnp-backbone': {
+    axes: '4-way',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'LIMPAR',
+    hasSecondary: true,
+    secondaryLabel: 'QUARENT.',
+    hasDash: true,
+    hasSlots: false,
+  },
+  'm4-packet-defender': {
+    axes: '4-way',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'ATIRAR',
+    hasSecondary: false,
+    secondaryLabel: '',
+    hasDash: true,
+    hasSlots: false,
+  },
+  'br4-certbr-banker': {
+    axes: '4-way',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'APLICAR',
+    hasSecondary: true,
+    secondaryLabel: 'TROCAR',
+    hasDash: true,
+    hasSlots: true,
+  },
+  'm5-ransomware-io': {
+    axes: '4-way',
+    hasJump: false,
+    hasAction: true,
+    actionLabel: 'TIRO EDR',
+    hasSecondary: false,
+    secondaryLabel: '',
+    hasDash: true,
+    hasSlots: true,
+  },
+  'br5-pix-lgpd-med': {
+    axes: 'horizontal',
+    hasJump: true,
+    hasAction: true,
+    actionLabel: 'MED',
+    hasSecondary: true,
+    secondaryLabel: 'BULLET',
+    hasDash: true,
+    hasSlots: false,
+  },
 };
 
 const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
@@ -43,7 +136,10 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
   hasJump: true,
   hasAction: false,
   actionLabel: 'AÇÃO',
+  hasSecondary: false,
+  secondaryLabel: '',
   hasDash: true,
+  hasSlots: false,
 };
 
 @Component({
@@ -80,7 +176,7 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
               type="button"
               class="pad-btn dir-btn"
               data-virtual-btn="up"
-              aria-label="Subir faixa"
+              aria-label="Subir"
               data-testid="touch-btn-up"
             >
               ▲
@@ -89,7 +185,7 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
               type="button"
               class="pad-btn dir-btn"
               data-virtual-btn="down"
-              aria-label="Descer faixa"
+              aria-label="Descer"
               data-testid="touch-btn-down"
             >
               ▼
@@ -144,43 +240,91 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
         }
       </div>
 
-      <!-- RIGHT CLUSTER: ACTION / JUMP / DASH -->
-      <div class="pad-cluster right-cluster">
-        @if (profile.hasDash) {
-          <button
-            type="button"
-            class="pad-btn action-btn dash-btn"
-            data-virtual-btn="dash"
-            aria-label="Dash"
-            data-testid="touch-btn-dash"
-          >
-            DASH
-          </button>
+      <!-- RIGHT CLUSTER: SLOTS + SECONDARY + ACTION / JUMP / DASH -->
+      <div class="right-stack">
+        @if (profile.hasSlots) {
+          <div class="slots-row" aria-label="Slots táticos 1, 2 e 3">
+            <button
+              type="button"
+              class="pad-btn slot-btn"
+              data-virtual-btn="slot1"
+              aria-label="Slot 1"
+              data-testid="touch-btn-slot1"
+            >
+              1
+            </button>
+            <button
+              type="button"
+              class="pad-btn slot-btn"
+              data-virtual-btn="slot2"
+              aria-label="Slot 2"
+              data-testid="touch-btn-slot2"
+            >
+              2
+            </button>
+            <button
+              type="button"
+              class="pad-btn slot-btn"
+              data-virtual-btn="slot3"
+              aria-label="Slot 3"
+              data-testid="touch-btn-slot3"
+            >
+              3
+            </button>
+          </div>
         }
 
-        @if (profile.hasJump) {
-          <button
-            type="button"
-            class="pad-btn action-btn primary-btn"
-            data-virtual-btn="jump"
-            aria-label="Pular"
-            data-testid="touch-btn-jump"
-          >
-            PULAR
-          </button>
-        }
+        <div class="pad-cluster right-cluster">
+          @if (profile.hasSecondary) {
+            <button
+              type="button"
+              class="pad-btn action-btn secondary-btn"
+              data-virtual-btn="secondary"
+              [attr.aria-label]="profile.secondaryLabel"
+              data-testid="touch-btn-secondary"
+            >
+              {{ profile.secondaryLabel }}
+            </button>
+          }
 
-        @if (profile.hasAction) {
-          <button
-            type="button"
-            class="pad-btn action-btn primary-btn"
-            data-virtual-btn="action"
-            [attr.aria-label]="profile.actionLabel"
-            data-testid="touch-btn-action"
-          >
-            {{ profile.actionLabel }}
-          </button>
-        }
+          @if (profile.hasDash) {
+            <button
+              type="button"
+              class="pad-btn action-btn dash-btn"
+              data-virtual-btn="dash"
+              aria-label="Dash"
+              data-testid="touch-btn-dash"
+            >
+              DASH
+            </button>
+          }
+
+          @if (profile.hasJump) {
+            <button
+              type="button"
+              class="pad-btn action-btn"
+              [class.primary-btn]="!profile.hasAction"
+              [class.jump-btn]="profile.hasAction"
+              data-virtual-btn="jump"
+              aria-label="Pular"
+              data-testid="touch-btn-jump"
+            >
+              PULAR
+            </button>
+          }
+
+          @if (profile.hasAction) {
+            <button
+              type="button"
+              class="pad-btn action-btn primary-btn"
+              data-virtual-btn="action"
+              [attr.aria-label]="profile.actionLabel"
+              data-testid="touch-btn-action"
+            >
+              {{ profile.actionLabel }}
+            </button>
+          }
+        </div>
       </div>
     </div>
   `,
@@ -201,11 +345,25 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
           max(14px, var(--ce-safe-left));
       }
 
+      .right-stack {
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 8px;
+      }
+
+      .slots-row {
+        pointer-events: none;
+        display: flex;
+        gap: 8px;
+      }
+
       .pad-cluster {
         pointer-events: none;
         display: flex;
         align-items: flex-end;
-        gap: 10px;
+        gap: 8px;
       }
 
       .axis-row {
@@ -221,16 +379,16 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
 
       .dpad-grid {
         display: grid;
-        grid-template-columns: repeat(3, 50px);
-        grid-template-rows: repeat(3, 50px);
+        grid-template-columns: repeat(3, 48px);
+        grid-template-rows: repeat(3, 48px);
         gap: 4px;
         align-items: center;
         justify-items: center;
       }
 
       .dpad-center {
-        width: 18px;
-        height: 18px;
+        width: 16px;
+        height: 16px;
         border-radius: 50%;
         background: rgba(56, 229, 140, 0.16);
         border: 1px solid rgba(56, 229, 140, 0.35);
@@ -244,7 +402,7 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: rgba(10, 16, 23, 0.72);
+        background: rgba(10, 16, 23, 0.74);
         border: 1.5px solid rgba(154, 170, 184, 0.48);
         color: var(--ce-text-primary);
         font-family: var(--ce-font-mono);
@@ -254,37 +412,60 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
       }
 
       .dir-btn {
-        width: 62px;
-        height: 62px;
+        width: 60px;
+        height: 60px;
         border-radius: 12px;
         font-size: 20px;
       }
 
       .dpad-btn {
-        width: 50px;
-        height: 50px;
+        width: 48px;
+        height: 48px;
         border-radius: 10px;
-        font-size: 17px;
+        font-size: 16px;
+      }
+
+      .slot-btn {
+        width: 42px;
+        height: 36px;
+        border-radius: 8px;
+        font-size: 13px;
+        border-color: rgba(116, 198, 255, 0.72);
+        color: #9ed8ff;
+        background: rgba(12, 24, 38, 0.82);
       }
 
       .action-btn {
-        width: 68px;
-        height: 68px;
+        width: 66px;
+        height: 66px;
         border-radius: 50%;
-        font-size: 11px;
-        letter-spacing: 0.06em;
+        font-size: 10.5px;
+        letter-spacing: 0.04em;
+        text-align: center;
+        line-height: 1.1;
+        padding: 4px;
       }
 
       .primary-btn {
-        background: rgba(16, 42, 32, 0.8);
+        background: rgba(16, 42, 32, 0.82);
         border-color: rgba(56, 229, 140, 0.85);
         color: var(--ce-phosphor);
       }
 
+      .secondary-btn,
+      .jump-btn {
+        width: 56px;
+        height: 56px;
+        background: rgba(16, 28, 42, 0.82);
+        border-color: rgba(116, 198, 255, 0.82);
+        color: #9ed8ff;
+        font-size: 9.5px;
+      }
+
       .dash-btn {
-        width: 58px;
-        height: 58px;
-        background: rgba(34, 26, 12, 0.8);
+        width: 56px;
+        height: 56px;
+        background: rgba(34, 26, 12, 0.82);
         border-color: rgba(232, 168, 73, 0.85);
         color: var(--ce-amber);
       }
@@ -303,13 +484,14 @@ const LOBBY_TOUCH_PROFILE: TouchControlProfile = {
 
       @media (max-height: 430px) {
         .dpad-grid {
-          grid-template-columns: repeat(3, 44px);
-          grid-template-rows: repeat(3, 44px);
+          grid-template-columns: repeat(3, 42px);
+          grid-template-rows: repeat(3, 42px);
         }
-        .dpad-btn { width: 44px; height: 44px; font-size: 15px; }
-        .dir-btn { width: 54px; height: 54px; font-size: 18px; }
-        .action-btn { width: 60px; height: 60px; font-size: 10.5px; }
-        .dash-btn { width: 52px; height: 52px; }
+        .dpad-btn { width: 42px; height: 42px; font-size: 14px; }
+        .dir-btn { width: 52px; height: 52px; font-size: 18px; }
+        .action-btn { width: 58px; height: 58px; font-size: 10px; }
+        .dash-btn, .secondary-btn, .jump-btn { width: 50px; height: 50px; font-size: 9px; }
+        .slot-btn { width: 38px; height: 32px; font-size: 12px; }
       }
     `,
   ],
@@ -347,6 +529,7 @@ export class TouchControlsComponent implements AfterViewInit, OnChanges, OnDestr
           return;
         }
         event.preventDefault();
+        event.stopPropagation();
         try {
           target.setPointerCapture(event.pointerId);
         } catch {
@@ -365,7 +548,6 @@ export class TouchControlsComponent implements AfterViewInit, OnChanges, OnDestr
         this.activePointers.delete(event.pointerId);
         active.el.classList.remove('pressed');
 
-        // Keep button pressed if another finger is still holding the same button
         const stillHeld = Array.from(this.activePointers.values()).some(
           (entry) => entry.button === active.button
         );

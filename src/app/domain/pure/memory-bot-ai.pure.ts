@@ -37,23 +37,23 @@ const PERSONALITY_CONFIG: Record<
   raider: {
     maxSafeTrail: 9,
     evadePlayerDist: 3.4,
-    huntPlayerRange: 6.0,
-    loopOutDist: 3,
-    loopSideDist: 3,
+    huntPlayerRange: 3,
+    loopOutDist: 2,
+    loopSideDist: 2,
   },
   expander: {
-    maxSafeTrail: 12,
+    maxSafeTrail: 10,
     evadePlayerDist: 3.8,
-    huntPlayerRange: 4.5,
-    loopOutDist: 4,
-    loopSideDist: 4,
+    huntPlayerRange: 2.5,
+    loopOutDist: 3,
+    loopSideDist: 3,
   },
   hunter: {
     maxSafeTrail: 7,
     evadePlayerDist: 3.2,
-    huntPlayerRange: 8.5,
+    huntPlayerRange: 3.5,
     loopOutDist: 2,
-    loopSideDist: 3,
+    loopSideDist: 2,
   },
 };
 
@@ -168,8 +168,8 @@ export function planSmartLoopWaypoints(
         for (let c = minC; c <= maxC; c += 1) {
           const owner = grid[r][c];
           if (owner === 'neutral') value += 2.2;
-          else if (owner === 'player') value += personality === 'raider' ? 3.8 : 2.6;
-          else if (owner !== botId) value += 2.8;
+          else if (owner === 'player') value += personality === 'raider' ? 1.8 : 1.4;
+          else if (owner !== botId) value += 1.6;
         }
       }
 

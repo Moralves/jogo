@@ -62,6 +62,20 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
           </div>
         </div>
 
+        <section class="pillars-strip" aria-label="Matriz de Competências Sentinela" data-testid="audit-pillars">
+          @for (pillar of competencyPillars; track pillar.label) {
+            <div class="pillar-item">
+              <div class="pillar-head">
+                <span class="pillar-label">{{ pillar.label }}</span>
+                <strong class="pillar-pct">{{ pillar.percent }}%</strong>
+              </div>
+              <div class="pillar-track">
+                <span class="pillar-fill" [style.width.%]="pillar.percent"></span>
+              </div>
+            </div>
+          }
+        </section>
+
         <div class="eras-table">
           @for (era of report.eras; track era.machineId) {
             <div class="era-row">
@@ -146,7 +160,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         max-height: calc(100dvh - 24px - var(--ce-safe-top) - var(--ce-safe-bottom));
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
-        padding: 20px 28px;
+        padding: 16px 26px;
         background: rgba(16, 23, 30, 0.98);
         border: 1px solid rgba(56, 229, 140, 0.45);
         box-shadow: 0 28px 72px rgba(0, 0, 0, 0.75);
@@ -251,15 +265,60 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         color: var(--ce-phosphor);
       }
 
+      .pillars-strip {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+
+      .pillar-item {
+        padding: 8px 10px;
+        background: rgba(10, 14, 18, 0.72);
+        border: 1px solid var(--ce-border);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .pillar-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-family: var(--ce-font-mono);
+        font-size: 9.5px;
+      }
+
+      .pillar-label {
+        color: var(--ce-text-secondary);
+        letter-spacing: 0.06em;
+      }
+
+      .pillar-pct {
+        color: var(--ce-amber);
+      }
+
+      .pillar-track {
+        height: 5px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+
+      .pillar-fill {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, var(--ce-phosphor), var(--ce-amber));
+      }
+
       .eras-table {
         display: flex;
         flex-direction: column;
-        gap: 7px;
-        margin-bottom: 14px;
+        gap: 6px;
+        margin-bottom: 12px;
       }
 
       .era-row {
-        padding: 9px 14px;
+        padding: 7px 14px;
         background: rgba(10, 14, 18, 0.72);
         border: 1px solid var(--ce-border);
         display: flex;
@@ -376,6 +435,7 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         .complete-card { padding: 14px 16px; }
         .complete-title { font-size: 18px; }
         .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pillars-strip { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
         .era-row { flex-direction: column; align-items: flex-start; }
         .btn-group { width: 100%; }
         .btn-primary, .btn-secondary { flex: 1 1 130px; min-height: 44px; text-align: center; }
@@ -393,5 +453,18 @@ export class EraCompleteOverlayComponent {
 
   get analystCharacter(): CharacterDefinition {
     return getCharacterDefinition(this.report.analyst.characterId);
+  }
+
+  get competencyPillars(): readonly { readonly label: string; readonly percent: number }[] {
+    const labels = ['Criptografia', 'Isolamento', 'Redes/Grafo', 'Perímetro', 'PIX & LGPD'];
+    return this.report.eras.map((era, idx) => ({
+      label: labels[idx] ?? era.code,
+      percent:
+        era.status === 'STABILIZED'
+          ? Math.max(85, era.precisionPercent)
+          : era.status === 'PARTIAL'
+            ? Math.max(45, era.precisionPercent)
+            : era.precisionPercent,
+    }));
   }
 }

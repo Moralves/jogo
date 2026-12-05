@@ -1,6 +1,10 @@
 import { ArenaPrototypeId } from '../../app/domain/entities/arena-debrief';
 import { CharacterId } from '../../app/domain/models/character.models';
-import { MachineHubSyncState, MachineId } from '../../app/domain/models/machine.models';
+import {
+  ArenaDiagnosticTag,
+  MachineHubSyncState,
+  MachineId,
+} from '../../app/domain/models/machine.models';
 import { ArenaSkillModifiers, SkillId } from '../../app/domain/models/skill.models';
 import { ExhibitDefinition } from '../data/era.models';
 
@@ -17,6 +21,7 @@ export interface GameEventMap {
     readonly scoreBonus: number;
     readonly responseTimeMs: number;
     readonly summaryMetric: string;
+    readonly diagnosticTag?: ArenaDiagnosticTag;
   };
   'ui:set-input-locked': { readonly locked: boolean };
   'ui:set-character': { readonly characterId: CharacterId };

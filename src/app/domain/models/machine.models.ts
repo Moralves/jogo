@@ -8,6 +8,32 @@ export type MachineStage = 'briefing' | 'attack' | 'defense' | 'brazil';
 
 export type MinigameKind = 'attack' | 'defense' | 'brazil';
 
+export type ArenaDiagnosticTag =
+  | 'CLEAN_CONTAINMENT'
+  | 'CHANNEL_EAVESDROPPED'
+  | 'MEMORY_EXPOSED'
+  | 'EXPONENTIAL_SPREAD'
+  | 'UNPROTECTED_EXPANSION'
+  | 'FALSE_POSITIVE_OVERBLOCK'
+  | 'FALSE_NEGATIVE_BREACH'
+  | 'WRONG_COUNTERMEASURE'
+  | 'LATERAL_ENCRYPTION'
+  | 'MED_DELAY'
+  | 'SCALE_TIMEOUT';
+
+export interface SocDecisionOption {
+  readonly id: string;
+  readonly label: string;
+  readonly correct: boolean;
+  readonly rationale: string;
+}
+
+export interface SocDecisionChallenge {
+  readonly prompt: string;
+  readonly bonusPoints: number;
+  readonly options: readonly SocDecisionOption[];
+}
+
 export interface HistoricalReference {
   readonly label: string;
   readonly institution: string;
@@ -23,6 +49,12 @@ export interface FeedbackCardData {
   readonly whatHappened: string;
   readonly historicalContext: string;
   readonly studyReference: HistoricalReference;
+  readonly diagnosticTag?: ArenaDiagnosticTag;
+  readonly diagnosticTitle?: string;
+  readonly diagnosticExplanation?: string;
+  readonly presentBridge?: string;
+  readonly apaInsight?: string;
+  readonly socDecision?: SocDecisionChallenge;
 }
 
 export interface MinigameEvaluationResult {

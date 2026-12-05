@@ -26,6 +26,10 @@ class SynthSfxEngine {
     return this.muted;
   }
 
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+  }
+
   toggleMuted(): boolean {
     this.muted = !this.muted;
     return this.muted;
