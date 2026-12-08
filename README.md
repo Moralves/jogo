@@ -44,6 +44,20 @@ npx playwright install chromium
 
 ## 4. Execução Local
 
+### Modo rápido — 1 clique no Windows (recomendado)
+
+Clique duas vezes em **`iniciar-cyber-era.bat`** na raiz do repositório.
+
+Mesmo na primeira execução em um PC sem ambiente configurado (e sem precisar de permissão de Administrador), o launcher:
+- Detecta ou baixa automaticamente **Node.js 20 LTS** e **JDK 21 LTS** portáteis em `%LOCALAPPDATA%\cyber-era-runtime\`.
+- Instala/sincroniza `node_modules` automaticamente (`npm ci` / `npm install`).
+- Sobe em paralelo o **Backend Spring Boot** (`http://localhost:8080`, via Maven Wrapper `backend/mvnw.cmd`) e o **Frontend Angular** (`http://localhost:4200`), sem duplicar portas já em uso.
+- Aguarda os serviços responderem e abre `http://localhost:4200` automaticamente no navegador.
+
+> Documentação completa dos endpoints e banco H2 em [backend/README.md](backend/README.md).
+
+### Modo manual (terminal)
+
 ```bash
 npm start
 ```
