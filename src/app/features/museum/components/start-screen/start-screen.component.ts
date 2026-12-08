@@ -1,4 +1,16 @@
-import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  EventEmitter,
+  inject,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  ViewChild,
+} from '@angular/core';
 import { DeviceCapabilitiesService } from '../../../../core/services/device-capabilities.service';
 import { CHARACTERS_DATA, DEFAULT_CHARACTER_ID } from '../../../../domain/data/characters.data';
 import { CharacterDefinition, CharacterId } from '../../../../domain/models/character.models';
@@ -86,9 +98,29 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
             </div>
           </div>
 
-          <label class="field">
-            <span class="field-label">SEU NOME</span>
+          <label
+            class="field"
+            [class.field--pending]="!hasValidName && !showValidationError"
+            [class.field--valid]="hasValidName"
+            [class.field--error]="showValidationError"
+            [class.field--shake]="shakeField"
+          >
+            <span class="field-header">
+              <span class="field-label">SEU NOME</span>
+              @if (!hasValidName) {
+                <span
+                  id="player-name-feedback"
+                  class="field-hint"
+                  [class.field-hint--error]="showValidationError"
+                  [attr.role]="showValidationError ? 'alert' : null"
+                  data-testid="player-name-hint"
+                >
+                  Escolha um nome para jogar.
+                </span>
+              }
+            </span>
             <input
+              #nameInput
               type="text"
               name="playerName"
               [value]="playerName"
@@ -96,15 +128,11 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
               maxlength="40"
               placeholder="Digite seu nome..."
               autocomplete="off"
+              [attr.aria-invalid]="showValidationError"
+              aria-describedby="player-name-feedback"
               data-testid="player-name-input"
             />
           </label>
-
-          @if (showValidationError) {
-            <div class="validation-msg" role="alert">
-              Informe seu nome para iniciar.
-            </div>
-          }
 
           <div class="options-row">
             <label class="free-mode-toggle">
@@ -121,14 +149,22 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
           </div>
 
           <div class="actions-row">
-            <button
-              type="submit"
-              class="btn-primary"
-              [disabled]="!ready || !playerName.trim()"
-              data-testid="start-journey-btn"
+            <span
+              class="start-btn-wrap"
+              [class.is-locked]="ready && !hasValidName"
+              [attr.title]="ready && !hasValidName ? 'Escolha um nome para jogar.' : null"
+              (click)="onStartWrapClick()"
+              data-testid="start-journey-wrap"
             >
-              {{ ready ? 'Entrar no Lobby' : 'Carregando...' }}
-            </button>
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="!ready || !hasValidName"
+                data-testid="start-journey-btn"
+              >
+                {{ ready ? 'Entrar no Lobby' : 'Carregando...' }}
+              </button>
+            </span>
 
             <button
               type="button"
@@ -387,39 +423,28 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         color: #081014;
       }
 
-      .field {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
-
-      .field-label {
-        font-family: var(--ce-font-mono);
-        font-size: 11px;
-        letter-spacing: 0.1em;
-        color: var(--ce-text-secondary);
-      }
-
+      .field { display: flex; flex-direction: column; gap: 6px; }
+      .field-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+      .field-label { font: 700 11px var(--ce-font-mono); letter-spacing: 0.1em; color: var(--ce-text-primary); }
+      .field-hint { font: 600 11.5px var(--ce-font-mono); color: var(--ce-amber); transition: color 140ms ease; }
+      .field-hint--error { color: #ff8b82; }
       .field input {
         padding: 10px 14px;
-        background: rgba(10, 14, 18, 0.9);
-        border: 1px solid var(--ce-border);
+        background: rgba(10, 14, 18, 0.94);
+        border: 1.5px solid var(--ce-border);
         color: var(--ce-text-primary);
-        font-family: var(--ce-font-mono);
-        font-size: 16px;
+        font: 16px var(--ce-font-mono);
         min-height: 44px;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
       }
-
-      .field input:focus {
-        outline: none;
-        border-color: var(--ce-phosphor);
-      }
-
-      .validation-msg {
-        font-size: 12px;
-        color: #ff9c94;
-        font-family: var(--ce-font-mono);
-      }
+      .field--pending input { border-color: rgba(232, 168, 73, 0.72); box-shadow: inset 0 0 16px rgba(232, 168, 73, 0.06); }
+      .field--valid input { border-color: rgba(56, 229, 140, 0.72); }
+      .field--error input { border-color: #ff7a70; box-shadow: 0 0 0 1px rgba(255, 122, 112, 0.3); }
+      .field input:focus { outline: none; border-color: var(--ce-phosphor); box-shadow: 0 0 0 2px rgba(56, 229, 140, 0.22); }
+      .field--pending input:focus { border-color: var(--ce-amber); box-shadow: 0 0 0 2px rgba(232, 168, 73, 0.28); }
+      .field--error input:focus { border-color: #ff7a70; box-shadow: 0 0 0 2px rgba(255, 122, 112, 0.28); }
+      .field--shake { animation: field-shake 320ms ease; }
+      @keyframes field-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
 
       .options-row {
         display: flex;
@@ -450,6 +475,14 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         gap: 10px;
       }
 
+      .start-btn-wrap {
+        display: inline-flex;
+      }
+
+      .start-btn-wrap.is-locked {
+        cursor: not-allowed;
+      }
+
       .btn-primary {
         padding: 12px 22px;
         border: 1px solid var(--ce-phosphor);
@@ -460,11 +493,17 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
         letter-spacing: 0.05em;
         text-transform: uppercase;
         cursor: pointer;
+        box-shadow: 0 0 18px rgba(56, 229, 140, 0.34);
+        transition: background 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
       }
 
       .btn-primary:disabled {
-        opacity: 0.48;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px dashed rgba(232, 168, 73, 0.55);
+        color: rgba(232, 168, 73, 0.78);
+        box-shadow: none;
         cursor: not-allowed;
+        pointer-events: none;
       }
 
       .btn-shop {
@@ -589,8 +628,12 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
           gap: 8px;
         }
 
-        .btn-primary {
+        .start-btn-wrap {
           grid-column: 1 / -1;
+        }
+
+        .btn-primary {
+          width: 100%;
           min-height: 46px;
         }
 
@@ -649,9 +692,11 @@ import { SentinelLogoComponent } from '../sentinel-logo/sentinel-logo.component'
     `,
   ],
 })
-export class StartScreenComponent implements OnChanges {
+export class StartScreenComponent implements OnChanges, AfterViewInit, OnDestroy {
   readonly device = inject(DeviceCapabilitiesService);
   readonly characters: readonly CharacterDefinition[] = CHARACTERS_DATA;
+
+  @ViewChild('nameInput') private nameInputRef?: ElementRef<HTMLInputElement>;
 
   @Input({ required: true }) era!: EraDefinition;
   @Input() ready = false;
@@ -674,6 +719,25 @@ export class StartScreenComponent implements OnChanges {
   selectedCharacterId: CharacterId = DEFAULT_CHARACTER_ID;
   freeModeEnabled = false;
   showValidationError = false;
+  shakeField = false;
+  private shakeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  get hasValidName(): boolean {
+    return this.playerName.trim().length > 0;
+  }
+
+  ngAfterViewInit(): void {
+    if (!this.device.isTouchMode() && !this.hasValidName) {
+      queueMicrotask(() => this.nameInputRef?.nativeElement.focus());
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this.shakeTimer !== null) {
+      clearTimeout(this.shakeTimer);
+      this.shakeTimer = null;
+    }
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['initialPlayerName'] && this.initialPlayerName && !this.playerName) {
@@ -713,6 +777,13 @@ export class StartScreenComponent implements OnChanges {
     this.freeModeEnabled = Boolean(target?.checked);
   }
 
+  onStartWrapClick(): void {
+    if (!this.ready || this.hasValidName) {
+      return;
+    }
+    this.promptMissingName();
+  }
+
   submitStart(event?: Event): void {
     event?.preventDefault();
     if (!this.ready) {
@@ -720,13 +791,29 @@ export class StartScreenComponent implements OnChanges {
     }
     const trimmed = this.playerName.trim();
     if (!trimmed) {
-      this.showValidationError = true;
+      this.promptMissingName();
       return;
     }
     this.start.emit({
       playerName: trimmed,
       characterId: this.selectedCharacterId,
       freeMode: this.freeModeEnabled,
+    });
+  }
+
+  private promptMissingName(): void {
+    this.showValidationError = true;
+    this.shakeField = false;
+    if (this.shakeTimer !== null) {
+      clearTimeout(this.shakeTimer);
+    }
+    queueMicrotask(() => {
+      this.shakeField = true;
+      this.nameInputRef?.nativeElement.focus();
+      this.shakeTimer = setTimeout(() => {
+        this.shakeField = false;
+        this.shakeTimer = null;
+      }, 340);
     });
   }
 }
